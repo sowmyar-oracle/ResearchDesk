@@ -4,7 +4,8 @@
 !.env.example
 !.env.template
 /.oci/
-/.streamlit/secrets.toml
+/.streamlit/*
+!/.streamlit/config.toml
 Wallet_*.zip
 *.pem
 *.key
@@ -33,8 +34,5 @@ htmlcov/
 /research-desk-latest-code.zip
 /research_desk_append_v1.zip
 /research_desk_synthetic_data.zip
-/research_desk_synthetic_data/README.md
-/research_desk_synthetic_data/documents/
-/research_desk_synthetic_data/factpacks/
-/research_desk_synthetic_data/oracle_import/
-/research_desk_synthetic_data/source_json/
+/research_desk_synthetic_data/*
+!/research_desk_synthetic_data/catalog.json
