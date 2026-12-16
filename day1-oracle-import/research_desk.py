@@ -471,6 +471,10 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
                 client = inference_client()
         return client
 
+    if is_brief and route is not None and route.action == "direct":
+        with phase("Brief routing", chat_label="Query Router · Selecting the brief search path") as describe:
+            describe(route.reason)
+
     if route is not None and route.action == "expand" and report_queries:
         logger.info("Query expansion | request=%s | started | initial_queries=%r",
                     details.request_id, report_queries)
