@@ -22,6 +22,11 @@ UNIT = re.compile(
 NUMBER = re.compile(
     r"[+\-−]?(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?"
 )
+TEXT_RESTATEMENT = re.compile(
+    r"\bcomparative\s+table\s*\(\s*(?P<basis>consolidated|standalone)\s*,\s*(?P<unit>[^)]+)\)"
+    rf"\s*(?P<period>{PERIOD.pattern})\s+(?P<metric>[\w /&-]+?)\s*\(restated\)\s*:\s*"
+    rf"(?P<amount>{NUMBER.pattern})(?=\s|\.(?!\d)|;|$)", re.I,
+)
 ALIASES = {
     "revenue": ("total revenue", "revenue from operations", "net sales", "sales"),
     "pat": ("profit after tax", "net profit"),
@@ -165,12 +170,13 @@ def find_conflicts(cursor, facts):
         SELECT t.period, t.doc_type, t.source_file, t.page_num, t.chunk_type, t.chunk_text
         FROM report_chunks t
         WHERE t.company = :company AND t.period >= :earliest_period
-          AND (t.chunk_type = 'table' OR (t.chunk_type = 'text' AND EXISTS (
+          AND (t.chunk_type = 'table' OR (t.chunk_type = 'text' AND (
+            LOWER(DBMS_LOB.SUBSTR(t.chunk_text, 3000, 1)) LIKE '%(restated)%' OR EXISTS (
               SELECT 1 FROM report_chunks p
               WHERE p.company = t.company AND p.period = t.period
                 AND p.doc_type = t.doc_type AND p.source_file = t.source_file
                 AND p.page_num = t.page_num AND p.chunk_type = 'table'
-          )))
+          ))))
         ORDER BY t.period, t.source_file, t.page_num, t.chunk_id
     """, company=facts[0].company, earliest_period=min(fact.period for fact in facts))
     pages = defaultdict(lambda: {"table": [], "text": []})
@@ -181,12 +187,24 @@ def find_conflicts(cursor, facts):
     disagreeing = defaultdict(dict)
     for (period, _, filename, page), chunks in pages.items():
         page_context = "\n".join(chunks["text"]) if len(chunks["table"]) == 1 else ""
+        figures = []
         for table in chunks["table"]:
-            for fact, value in table_figures(table, period, page_context, facts):
-                difference = abs(value - fact.value)
-                if difference > abs(fact.value) * TOLERANCE:
-                    candidate = replace(fact, value=value, source=FactSource(filename, page=page))
-                    disagreeing[fact][candidate] = None
+            figures.extend(table_figures(table, period, page_context, facts))
+        for text in chunks["text"]:
+            for match in TEXT_RESTATEMENT.finditer(text):
+                for fact in facts:
+                    if (
+                        fact.period == cell_period(match["period"], period)
+                        and fact.basis == match["basis"].lower()
+                        and metric_key(match["metric"]) in (metric_key(fact.metric), *ALIASES.get(fact.metric, ()))
+                        and unit_key(fact.unit) == detected_unit(match["unit"])
+                    ):
+                        figures.append((fact, figure_value(match["amount"])[0]))
+        for fact, value in figures:
+            difference = abs(value - fact.value)
+            if difference > abs(fact.value) * TOLERANCE:
+                candidate = replace(fact, value=value, source=FactSource(filename, page=page))
+                disagreeing[fact][candidate] = None
     return tuple(Conflict(fact, tuple(options)) for fact, options in disagreeing.items())
 
 

@@ -1,0 +1,104 @@
+{
+  "companies": [
+    {
+      "name": "Deccan Cement",
+      "sector": "Cement",
+      "json_file": "deccan_cement.json"
+    },
+    {
+      "name": "Sahyadri Cements",
+      "sector": "Cement",
+      "json_file": "sahyadri_cements.json"
+    },
+    {
+      "name": "Vindhya Building Materials",
+      "sector": "Cement",
+      "json_file": "vindhya_building_materials.json"
+    },
+    {
+      "name": "Arcadia Infotech",
+      "sector": "IT Services",
+      "json_file": "arcadia_infotech.json"
+    },
+    {
+      "name": "Nimbus Software",
+      "sector": "IT Services",
+      "json_file": "nimbus_software.json"
+    },
+    {
+      "name": "Kaveri Digital",
+      "sector": "IT Services",
+      "json_file": "kaveri_digital.json"
+    }
+  ],
+  "periods": [
+    "FY26Q3",
+    "FY26Q4",
+    "FY27Q1",
+    "FY27Q2"
+  ],
+  "document_count": 72,
+  "factpack_count": 6,
+  "metric_keys": {
+    "Deccan Cement": [
+      "revenue",
+      "ebitda",
+      "ebitda_margin",
+      "pat",
+      "cement_volume",
+      "realisation_per_tonne",
+      "fuel_cost_per_tonne",
+      "capacity_utilisation"
+    ],
+    "Sahyadri Cements": [
+      "revenue",
+      "ebitda",
+      "ebitda_margin",
+      "pat",
+      "cement_volume",
+      "realisation_per_tonne",
+      "fuel_cost_per_tonne",
+      "capacity_utilisation"
+    ],
+    "Vindhya Building Materials": [
+      "revenue",
+      "ebitda",
+      "ebitda_margin",
+      "pat",
+      "cement_volume",
+      "realisation_per_tonne",
+      "fuel_cost_per_tonne",
+      "capacity_utilisation"
+    ],
+    "Arcadia Infotech": [
+      "revenue",
+      "ebitda",
+      "ebitda_margin",
+      "pat",
+      "headcount",
+      "attrition",
+      "deal_wins",
+      "utilisation"
+    ],
+    "Nimbus Software": [
+      "revenue",
+      "ebitda",
+      "ebitda_margin",
+      "pat",
+      "headcount",
+      "attrition",
+      "deal_wins",
+      "utilisation"
+    ],
+    "Kaveri Digital": [
+      "revenue",
+      "ebitda",
+      "ebitda_margin",
+      "pat",
+      "headcount",
+      "attrition",
+      "deal_wins",
+      "utilisation"
+    ]
+  }
+}

@@ -7,12 +7,6 @@ import json
 import logging
 from os import environ
 from pathlib import PurePosixPath
-
-from pathlib import Path
-
-from dotenv import load_dotenv
-
-load_dotenv(Path(__file__).with_name(".env"))
 import re
 
 from markdown_it import MarkdownIt
@@ -27,6 +21,7 @@ import streamlit as st
 from conflict_detector import ReviewRequired, exclude_unresolved_comparisons, reviewed_figures
 from embed_report_chunks import connect_database, embed, embed_missing_chunks, inference_client
 from evidence_grader import extract_document_entries, find_answer_evidence, ordered_source_ids
+from guardrails import filter_report_excerpt
 from llm_chunker import pdf_chunks
 from numbers_agent import get_metric, run_numbers_agent
 from phase_logging import observe_progress, phase
@@ -219,8 +214,8 @@ def search_reports(cursor, company, period, queries, compartment, vector_client,
                 ORDER BY chunk_id
             """, company=company, period=period, doc_type=report_type)
             passages = [
-                {"kind": "report", "label": f"{filename}, page {page}", "excerpt": content}
-                for filename, page, content in cursor if content
+                {"kind": "report", "label": f"{filename}, page {page}", "excerpt": excerpt}
+                for filename, page, content in cursor if content and (excerpt := filter_report_excerpt(content))
             ]
             ignore_terms = terms(f"{company} {period}") | DOCUMENT_SEARCH_STOP_WORDS if report_type else ()
             keywords = matching_sources(queries, passages, 30 if rerank else VECTOR_RESULTS,
@@ -244,7 +239,8 @@ def search_reports(cursor, company, period, queries, compartment, vector_client,
                 FETCH FIRST :candidate_limit ROWS ONLY
             """, company=company, period=period, doc_type=report_type,
                 query_vector=vector, candidate_limit=candidate_limit)
-            result_lists.append([(filename, page, content) for filename, page, content in cursor if content])
+            result_lists.append([(filename, page, excerpt) for filename, page, content in cursor
+                                 if content and (excerpt := filter_report_excerpt(content))])
         candidates = {(row["label"], row["excerpt"]): row for row in keywords[:3]}
         for position in range(candidate_limit):
             for rows in result_lists:
@@ -449,9 +445,18 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
         with phase("Numbers Agent", chat_label=numbers_label) as describe:
             numbers = run_numbers_agent(cursor, company, period, basis, metrics=requested_metrics)
             describe(f"Found {len(numbers.facts)} financial facts and {len(numbers.changes)} available comparisons.")
+        requested_comparisons = set()
+        if re.search(r"\b(yoy|year[- ](?:on|over)[- ]year|(?:last|prior|previous) year|year ago)\b", question, re.I):
+            requested_comparisons.add("YoY")
+        if re.search(r"\b(qoq|quarter[- ](?:on|over)[- ]quarter|(?:last|prior|previous) quarter|sequentially)\b", question, re.I):
+            requested_comparisons.add("QoQ")
+        if not requested_comparisons and re.search(r"\b(growth|change)\b", question, re.I):
+            requested_comparisons.update(("YoY", "QoQ"))
         if generate and numbers.facts:
+            baselines = tuple(change.previous for change in numbers.changes
+                              if change.comparison in requested_comparisons)
             resolutions = reviewed_figures(
-                cursor, (*numbers.facts, *numbers.comparison_facts),
+                cursor, (*numbers.facts, *baselines),
                 conflict_choices,
             )
             conflict_resolutions.update(resolutions)
@@ -466,13 +471,6 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
             "label": fact.source.citation,
             "excerpt": f"{fact.metric.replace('_', ' ')}: {fact.value:f} {fact.unit or ''} ({basis})",
         } for fact in numbers.facts)
-        requested_comparisons = set()
-        if re.search(r"\b(yoy|year[- ](?:on|over)[- ]year|(?:last|prior|previous) year|year ago)\b", question, re.I):
-            requested_comparisons.add("YoY")
-        if re.search(r"\b(qoq|quarter[- ](?:on|over)[- ]quarter|(?:last|prior|previous) quarter|sequentially)\b", question, re.I):
-            requested_comparisons.add("QoQ")
-        if not requested_comparisons and re.search(r"\b(growth|change)\b", question, re.I):
-            requested_comparisons.update(("YoY", "QoQ"))
         available_comparisons = set()
         for change in numbers.changes:
             if change.comparison in requested_comparisons:
@@ -617,7 +615,8 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
         "For a growth rate or margin change, use and cite only the matching financial_comparison evidence. "
         "For each requested comparison, report the current value, comparison-period value, and calculated change. "
         "State the reporting basis. Cite report evidence for management commentary and other narrative claims. "
-        "Do not calculate figures or give investment advice. Attribute management outlook to management. "
+        "Do not calculate figures, give buy/sell/hold recommendations, or give price targets. "
+        "Attribute each outlook or forecast to the person or group who gave it and present it as forward-looking. "
         "Cite each material claim using the minimum directly supporting source labels, like [S1]. "
         "Lead with the direct answer. Use short Markdown paragraphs or bullets for supporting points. "
         "Use bold for important figures and a table only when several values need comparison. "

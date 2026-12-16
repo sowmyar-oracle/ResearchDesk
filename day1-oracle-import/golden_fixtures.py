@@ -1,0 +1,82 @@
+"""Offline data and inference fixtures for the golden Streamlit tests."""
+
+from contextlib import contextmanager
+import csv
+import json
+from pathlib import Path
+import sqlite3
+from unittest.mock import patch
+
+import research_desk as ui
+
+
+class FixtureCursor(sqlite3.Cursor):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def execute(self, sql, parameters=(), *, fetch_decimals=False, **binds):
+        sql = sql.replace("DBMS_LOB.SUBSTR", "lob_substr").replace("FROM dual", "")
+        return super().execute(sql, binds or parameters)
+
+
+class FixtureConnection(sqlite3.Connection):
+    def cursor(self):
+        return super().cursor(FixtureCursor)
+
+
+@contextmanager
+def fixture_services():
+    files = Path(__file__).parent
+    db = sqlite3.connect(":memory:", factory=FixtureConnection, check_same_thread=False)
+    db.create_function("lob_substr", 3, lambda text, count, start: text[start - 1:start - 1 + count])
+    try:
+        for table in ("FIN_FACTS", "REPORT_CHUNKS"):
+            with (files / f"{table}.csv").open(newline="", encoding="utf-8") as handle:
+                reader = csv.reader(handle)
+                columns = next(reader)
+                extra = ", chunk_id INTEGER PRIMARY KEY, embedding BLOB" if table == "REPORT_CHUNKS" else ""
+                schema = ", ".join(f"{column} {'INTEGER' if column.endswith(('_ROW', '_NUM')) else 'TEXT'}"
+                                   for column in columns)
+                db.execute(f"CREATE TABLE {table} ({schema}{extra})")
+                marks = ", ".join("?" for _ in columns)
+                db.executemany(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({marks})", reader)
+        # One verified row from the supplemental dataset keeps the offline fixture self-contained.
+        db.execute("INSERT INTO fin_facts VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+            "Aster Vale Energy", "FY27Q2", "consolidated", "revenue", "1141.4",
+            "INR crore", "FIN_FACTS.csv", "FIN_FACTS", 142,
+        ))
+        ui.library.clear()
+        with (patch.object(ui, "database", return_value=db),
+              patch.object(ui, "inference_client", return_value=object()),
+              patch.object(ui, "complete_chat", side_effect=fixture_completion),
+              patch.dict(ui.environ, {"OCI_GENAI_COMPARTMENT_OCID": "local-fixture"})):
+            yield
+    finally:
+        ui.library.clear()
+        db.close()
+
+
+def fixture_completion(_client, _compartment, _instructions, payload, *, json_mode=False, max_tokens=900):
+    """Simulate grading and quote retrieved passages with their supplied IDs."""
+    company = payload["company"]
+
+    def matches(row):
+        if row["kind"] == "financial_fact":
+            return company != "Nimbus Software"
+        text = row["excerpt"].lower()
+        if company == "Arcadia Infotech":
+            return "subcontractor costs and bench investment" in text
+        return company == "Sahyadri Cements" and "expects stable demand" in text
+
+    evidence = payload["evidence"]
+    if json_mode:
+        grades = {f"S{i}": "direct" if matches(row) else "irrelevant"
+                  for i, row in enumerate(evidence, 1)}
+        enough = "direct" in grades.values()
+        return json.dumps({"sufficient": enough, "source_grades": grades, "search_query": "",
+                           "missing_evidence": "" if enough else "The requested information was not found."})
+    return "\n\n".join(f"{row['excerpt']} [{source_id}]" for source_id, row in evidence.items()
+                       if matches(row))

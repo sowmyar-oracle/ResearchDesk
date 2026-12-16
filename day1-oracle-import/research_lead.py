@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 import re
 
+from guardrails import check_question
+
 
 FISCAL_PERIOD = re.compile(
     r"\bfy\s*(\d{2}|\d{4})\s*[- /]*q\s*([1-4])\b"
@@ -27,19 +29,6 @@ GROUP = re.compile(r"\b(?:consolidated|group[ -](?:level|basis))\b", re.I)
 STANDALONE = re.compile(r"\b(?:stand[ -]?alone|parent(?: company)? only)\b", re.I)
 QUESTION_START = re.compile(
     r"^\s*(?:what|why|how|which|show|tell|compare|describe|explain|summari[sz]e)\b",
-    re.I,
-)
-ADVICE = re.compile(
-    r"\b(?:should (?:i|we|you) (?:buy|sell|hold)|"
-    r"(?:is|are) [^?]+ a (?:good )?(?:buy|sell|hold)|"
-    r"(?:buy|sell|hold) recommendation|(?:recommend|suggest) (?:buying|selling|holding)|"
-    r"(?:price target|target price))\b", re.I,
-)
-STANDALONE_ARITHMETIC = re.compile(
-    r"(?:(?:what (?:is|does)|what['’]s|how much is|calculate|compute|solve|evaluate)\s+)?"
-    r"[-−+(\s]*\d+(?:[.,]\d+)?[)\s]*"
-    r"(?:(?:[+\-−*/×÷^%]|plus|minus|times|divided\s+by)[-−+(\s]*\d+(?:[.,]\d+)?[)\s]*)+"
-    r"(?:equals?\s*)?[?=.!]?",
     re.I,
 )
 METRICS = {
@@ -139,22 +128,19 @@ def research_lead(
     clarifying: bool = False,
 ) -> LeadDecision:
     """Resolve the chat scope and plan the evidence the original question needs."""
-    if STANDALONE_ARITHMETIC.fullmatch(message.strip()):
-        return LeadDecision(Scope(), message=(
-            "Research Desk answers questions about company reports and financial metrics. "
-            "Ask me about a company’s results or management commentary."
-        ))
-    if ADVICE.search(message) or ADVICE.search(question):
-        return LeadDecision(context, message=(
-            "Investment recommendations are outside the Research Desk’s scope. "
-            "I can summarize published results and management commentary."
-        ))
+    blocked = check_question(message) or (check_question(question) if question != message else None)
+    if blocked:
+        return LeadDecision(Scope(), message=blocked)
 
     coverage = tuple(coverage)
     covered = {company for company, _ in coverage}
+    mentioned = _company_mentions(message, covered)
+    if covered and not mentioned and _has_other_company(message):
+        return LeadDecision(Scope(), message=(
+            "That company isn’t covered by the research library. Ask about a company with indexed reports."
+        ))
     peers = ()
     if PEER_COMPARISON.search(question):
-        mentioned = _company_mentions(message, covered)
         if clarifying and not mentioned:
             mentioned = _company_mentions(question, covered) or set(context.companies)
         if len(mentioned) >= 2:
@@ -230,6 +216,8 @@ def _company_mentions(text: str, companies: Iterable[str]) -> set[str]:
         for match in re.finditer(rf"(?<!\w){re.escape(alias)}(?!\w)", remainder, re.I):
             tail = remainder[match.end():]
             # A bare alias should not match the start of a different proper name.
+            if re.match(r"\s+(?:logistics|industries|holdings|corporation)\b", tail, re.I):
+                continue
             next_word = re.match(r"\s+([A-Z][a-z]+)\b", tail)
             if next_word is None or next_word[1].lower() in {"q", "fy", "revenue", "margin", "margins", "results"}:
                 found.update(matches)
@@ -241,7 +229,11 @@ def _has_other_company(text: str) -> bool:
         return True
     for match in OTHER_COMPANY_NAME.finditer(text):
         name = (match[1] or match[2]).upper()
-        if not re.match(r"^(?:FY\s*\d|Q[1-4]\b|EBITDA\b|PAT\b|QOQ\b|YOY\b|MARCH\b|JUNE\b|SEPTEMBER\b|DECEMBER\b|STANDALONE\b|CONSOLIDATED\b)", name):
+        if not re.match(
+            r"^(?:FY\s*\d|Q[1-4]\b|EBITDA\b|PAT\b|QOQ\b|YOY\b|MARCH\b|JUNE\b|SEPTEMBER\b|DECEMBER\b"
+            r"|STANDALONE\b|CONSOLIDATED\b|MANAGEMENT\b|CEO\b|CFO\b|REVENUE\b|MARGINS?\b)",
+            name,
+        ):
             return True
     return False
 
@@ -343,6 +335,9 @@ def resolve_scope(
         return Resolution(scope, f"Which company should I use? Available choices: {choices}.{suffix}")
     if period is None:
         choices = _options(periods or available)
+        if available and FISCAL_PERIOD.search(message) and not periods:
+            return Resolution(scope, f"The requested fiscal quarter isn’t covered for this scope. "
+                              f"Available quarters: {choices}. Which quarter should I use?")
         if peer_companies:
             message = (f"Which fiscal quarter should I use for the comparison? Available choices: {choices}."
                        if choices else "These companies have no fiscal quarter in common in the research library.")

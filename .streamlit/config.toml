@@ -1,0 +1,24 @@
+[theme]
+font = "sans-serif"
+baseRadius = "large"
+buttonRadius = "full"
+paddingTop = "0.25rem"
+paddingBottom = "1.5rem"
+headingFontSizes = ["2rem", "2.5rem", "1.3rem", "1.1rem", "1rem", "0.875rem"]
+headingFontWeights = [650, 700, 650, 600, 600, 600]
+
+[theme.light]
+primaryColor = "#075E60"
+backgroundColor = "#F8FAFC"
+secondaryBackgroundColor = "#EAF1F6"
+textColor = "#172B40"
+linkColor = "#075E60"
+borderColor = "#7B8FA1"
+
+[theme.dark]
+primaryColor = "#088672"
+backgroundColor = "#03060B"
+secondaryBackgroundColor = "#1C2E40"
+textColor = "#E5F0F5"
+linkColor = "#8FE3D4"
+borderColor = "#5E788F"

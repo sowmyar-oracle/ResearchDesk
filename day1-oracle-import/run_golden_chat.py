@@ -1,7 +1,8 @@
-"""Run the blueprint's golden questions against the live Research Desk chat."""
+"""Run the blueprint's golden questions with local fixtures or live services."""
 
 import argparse
 from collections import Counter
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -66,11 +67,9 @@ CASES = (
     ),
     GoldenCase(
         "deccan-restatement", "What was Deccan Cement’s FY27Q1 consolidated revenue?",
-        (("fact-pack value of INR 2,012 crore", number("2012")),
-         ("restated value of INR 2,031 crore", number("2031")),
-         ("request for the analyst to choose a source", r"\b(?:choose|which (?:value|figure|source)|prefer)\b")),
-        ("deccan_cement_factpack.xlsx, P&L, row 3", "deccan_cement_fy27q2_presentation.pdf, page 10"),
-        pending="Conflict Detector and analyst choice",
+        (("approved restated value of INR 2,031 crore", number("2031")),
+         ("reviewed-figure summary", r"\bReviewed figures\b")),
+        ("deccan_cement_fy27q2_presentation.pdf, page 10",),
     ),
     GoldenCase(
         "nimbus-dividend", "What is Nimbus Software’s dividend policy in the FY27Q2 reports?",
@@ -104,12 +103,33 @@ CASES = (
 )
 
 
-def run_case(case, timeout):
-    app_file = Path(__file__).with_name("research_desk.py")
-    app = AppTest.from_file(str(app_file), default_timeout=timeout).run()
+def run_case(case, timeout, *, offline=False):
+    if offline:
+        app = AppTest.from_string("import research_desk; research_desk.main()", default_timeout=timeout).run()
+    else:
+        app_file = Path(__file__).with_name("research_desk.py")
+        app = AppTest.from_file(str(app_file), default_timeout=timeout).run()
     if app.error or app.exception or not app.chat_input:
         raise RuntimeError("Chat did not load. Check database connection and dataset coverage.")
     app.chat_input[0].set_value(case.question).run()
+    if case.name == "deccan-restatement" and not (app.error or app.exception):
+        review = (app.session_state["pending_conflict_review"]
+                  if "pending_conflict_review" in app.session_state else None)
+        if not review or not app.radio:
+            return "", [], ["conflict review with both figures"]
+        choices = app.radio[0].options
+        expected_options = (
+            ("2,012", "deccan_cement_factpack.xlsx, P&L, row 3"),
+            ("2,031", "deccan_cement_fy27q2_presentation.pdf, page 10"),
+        )
+        if not all(any(value in option and source in option for option in choices)
+                   for value, source in expected_options):
+            return "", [], ["both cited values in the conflict review"]
+        if app.session_state["messages"]:
+            return "", [], ["wait for analyst choice before answering"]
+        chosen = review["conflicts"][0].pdf_figures[0]
+        app.radio[0].set_value(chosen)
+        next(button for button in app.button if button.label == "Continue report").click().run()
     if app.error or app.exception:
         errors = " ".join(str(item.value) for item in app.error)
         error_code = re.search(r"\b(?:ORA|DPY)-\d+\b", errors)
@@ -117,6 +137,8 @@ def run_case(case, timeout):
     scope, _, answer, sources, *_ = app.session_state["messages"][-1]
     normalized = re.sub(r"(?<=\d),(?=\d)", "", answer.replace("*", ""))
     issues = [description for description, pattern in case.expected if not re.search(pattern, normalized, re.I)]
+    if case.name == "deccan-restatement" and re.search(number("2012"), normalized):
+        issues.append("use the selected PDF value in the final answer")
 
     context = {"turn_id": "golden", "source_count": len(sources), "cited_sources": {}}
     ANSWER_MARKDOWN.render(answer, context)
@@ -137,13 +159,20 @@ def main():
     parser.add_argument("--case", action="append", choices=[case.name for case in CASES],
                         help="run only the selected case (repeat to select more than one)")
     parser.add_argument("--timeout", type=int, default=120, help="Streamlit timeout per page run, in seconds")
+    parser.add_argument("--offline", action="store_true", help="use local SQL and inference fixtures")
     args = parser.parse_args()
     counts = Counter()
     for case in CASES:
         if args.case and case.name not in args.case:
             continue
         try:
-            answer, cited, issues = run_case(case, args.timeout)
+            if args.offline:
+                from golden_fixtures import fixture_services
+                services = fixture_services()
+            else:
+                services = nullcontext()
+            with services:
+                answer, cited, issues = run_case(case, args.timeout, offline=args.offline)
         except Exception as exc:
             counts["ERROR"] += 1
             print(f"ERROR {case.name} — {type(exc).__name__}: {exc}", flush=True)
