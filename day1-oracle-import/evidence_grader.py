@@ -5,6 +5,7 @@ import logging
 import re
 
 from phase_logging import phase
+from query_expansion import query_key
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,9 @@ EVIDENCE_INSTRUCTIONS = (
     "it, or irrelevant if it does not help answer the question. For an exact figure, "
     "direct support requires an explicitly reported figure with the requested metric, "
     "unit, period, reporting basis, and population. Match a requested total to a "
-    "reported total. Do not calculate or estimate a figure or assume the same scope "
+    "reported total. A financial_fact with matching company, metric, period, basis, and unit "
+    "directly supports the requested standalone figure and its source citation. "
+    "INR/tonne and INR per tonne describe the same unit. Do not calculate or estimate a figure or assume the same scope "
     "across metrics. For growth rates or margin changes, use the precomputed financial "
     "comparison for the requested metric and periods. For example, production or sales volume and fuel cost per tonne "
     "cannot establish total quarterly plant energy spend, even if both figures are "
@@ -164,9 +167,12 @@ def grade_summary(grade):
     return "Some evidence is missing."
 
 
-def find_answer_evidence(question, scope, retrieve, complete, *, initial_queries=(), on_grade=None):
-    """Check initial evidence and allow at most one rewritten search."""
-    sources = retrieve(question)
+def find_answer_evidence(
+    question, scope, retrieve_initial, complete, *,
+    retry_search, expand_retry, initial_queries=(), on_grade=None,
+):
+    """Grade initial results and run at most one batch of targeted follow-up searches."""
+    sources = retrieve_initial()
     grade = assess_evidence(question, scope, sources, complete) if sources else {
         "sufficient": False, "source_grades": {},
         "missing_evidence": "No indexed evidence was retrieved.", "search_query": "",
@@ -176,15 +182,30 @@ def find_answer_evidence(question, scope, retrieve, complete, *, initial_queries
     sufficient = grade["sufficient"] if grade is not None else None
     search_query = grade["search_query"] if grade is not None else ""
     logger.info("Initial evidence check: sufficient=%s, sources=%d", sufficient, len(sources))
-    searched = {" ".join(query.casefold().split()) for query in (question, *initial_queries)}
-    if sufficient is not False or not search_query or search_query.casefold() in searched:
+    if sufficient is not False or not search_query:
         return sources, sufficient
 
-    logger.info("Searching once more for missing evidence")
+    searched = {query_key(query) for query in (question, *initial_queries)}
+    candidates = [search_query]
+    if grade["missing_evidence"]:
+        candidates.extend(expand_retry(search_query, grade["missing_evidence"]))
+    retry_queries = []
+    for query in candidates:
+        key = query_key(query)
+        if key and key not in searched:
+            retry_queries.append(query)
+            searched.add(key)
+        if len(retry_queries) == 3:
+            break
+    if not retry_queries:
+        logger.info("Evidence search retry skipped because no new queries are available")
+        return sources, False
+
+    logger.info("Searching once more for missing evidence with %d queries", len(retry_queries))
     initial_count = len(sources)
     seen = {(row["label"], row["excerpt"]) for row in sources}
     with phase("Evidence search retry", chat_label="Evidence Grader · Searching for missing evidence") as describe:
-        for row in retrieve(search_query):
+        for row in retry_search(retry_queries):
             key = row["label"], row["excerpt"]
             if key not in seen:
                 sources.append(row)

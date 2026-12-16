@@ -8,6 +8,7 @@ import logging
 from os import environ
 from pathlib import PurePosixPath
 import re
+from uuid import uuid4
 
 from markdown_it import MarkdownIt
 import oci
@@ -25,9 +26,9 @@ from guardrails import filter_report_excerpt
 from llm_chunker import pdf_chunks
 from numbers_agent import get_metric, run_numbers_agent
 from phase_logging import observe_progress, phase
-from query_expansion import expand_query
+from query_expansion import expand_query, query_key
 from report_reranker import RERANK_CANDIDATES, VECTOR_RESULTS, rerank_report_sources
-from research_lead import ResearchPlan, Scope, is_new_question, is_scope_reply, research_lead
+from research_lead import METRICS, QueryRoute, ResearchPlan, Scope, is_new_question, is_scope_reply, research_lead
 
 
 DOC_TYPES = {"Transcript": "transcript", "Presentation": "presentation", "Press release": "press_release"}
@@ -61,6 +62,9 @@ class SearchDetails:
     rerank_statuses: list[str] = field(default_factory=list)
     expansion_status: str = ""
     steps: list[AgentStep] = field(default_factory=list)
+    request_id: str = field(default_factory=lambda: uuid4().hex)
+    expanded_queries: list[str] = field(default_factory=list)
+    routing_status: str = ""
 
     def record_grade(self, stage, grade):
         self.grades.append((stage, grade))
@@ -294,19 +298,43 @@ def complete_chat(client, compartment, instructions, payload, *, max_tokens=900,
     choices = result.data.chat_response.choices or []
     if not choices:
         return ""
-    return "\n".join(part.text for part in choices[0].message.content or []
+    separator = "" if json_mode else "\n"
+    return separator.join(part.text for part in choices[0].message.content or []
                      if getattr(part, "text", None) and not getattr(part, "is_thought", False))
+
+
+@phase("Query Router", chat_label="Query Router · Evaluating ambiguity")
+def classify_query(instructions, payload):
+    return complete_chat(inference_client(), environ["OCI_GENAI_COMPARTMENT_OCID"],
+                         instructions, payload, max_tokens=2048, json_mode=True)
 
 
 def format_fact_value(value, unit):
     whole, point, fraction = format(value, ",f").partition(".")
     fraction = fraction.rstrip("0")
     amount = f"{whole}{point}{fraction}" if fraction else whole
+    if unit == "INR/tonne":
+        return f"₹{amount} per tonne"
     if unit and unit.startswith("INR "):
         return f"₹{amount} {unit[4:]}"
     if unit == "%":
         return f"{amount}%"
     return f"{amount} {unit}" if unit else amount
+
+
+def is_exact_metric_lookup(question, fact):
+    """Match a single reported value request, optionally followed by a citation request."""
+    company = re.escape(fact.company)
+    period = re.escape(fact.period)
+    basis = re.escape(fact.basis)
+    metric = METRICS[fact.metric]
+    scope = rf"(?:{company}(?:['’]s)?\s+)?(?:{basis}\s+)?"
+    ending = r"[?.!]?\s*(?:cite (?:the )?sources?[?.!]?)?"
+    return re.fullmatch(
+        rf"\s*(?:what (?:was|is)|show me|give me)\s+(?:the\s+)?{scope}"
+        rf"(?:{period}\s+)?(?:{metric})(?:\s+(?:in|for)\s+(?:{period}|this quarter))?{ending}\s*",
+        question, re.IGNORECASE,
+    ) is not None
 
 
 def peer_management_remark(passages):
@@ -389,12 +417,13 @@ def compare_peers(plan, generate, conflict_choices, conflict_resolutions):
 
 @phase("Research question")
 def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan | None = None,
-        use_query_expansion=False, details: SearchDetails | None = None,
+        route: QueryRoute | None = None, details: SearchDetails | None = None,
         conflict_choices=None, conflict_resolutions=None):
     details = details if details is not None else SearchDetails()
     conflict_choices = {} if conflict_choices is None else conflict_choices
     conflict_resolutions = {} if conflict_resolutions is None else conflict_resolutions
     if plan is not None and len(plan.companies) > 1:
+        logger.info("Query expansion | request=%s | skipped | peer comparison", details.request_id)
         return compare_peers(plan, generate, conflict_choices, conflict_resolutions)
     report_query = " ".join(plan.topics) if plan is not None else question
     report_type = plan.report_type if plan is not None else None
@@ -402,7 +431,9 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
     if (report_type and not (generate and requested_metrics)
             and not re.search(r"\b(?:fact[ -]?pack|workbook|spreadsheet)\b", question, re.I)):
         requested_metrics = ()
-    report_queries = list(dict.fromkeys((question, report_query))) if report_query else []
+    report_queries = [question] if report_query else []
+    if report_query and query_key(report_query) != query_key(question):
+        report_queries.append(report_query)
     scope = {"company": company, "period": period, "basis": basis}
     if report_type:
         scope["requested_report_type"] = report_type
@@ -422,22 +453,34 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
                 client = inference_client()
         return client
 
-    if use_query_expansion and report_queries:
+    if route is not None and route.action == "expand" and report_queries:
+        logger.info("Query expansion | request=%s | started | initial_queries=%r",
+                    details.request_id, report_queries)
         try:
             with phase("Query expansion", chat_label="Query Expansion · Preparing search variations") as describe:
-                alternatives = expand_query(get_client(), compartment, CHAT_MODEL, question, company, period, basis)
-                seen = {" ".join(query.casefold().split()) for query in report_queries}
-                alternatives = [query for query in alternatives if query.casefold() not in seen]
+                alternatives = expand_query(
+                    get_client(), compartment, CHAT_MODEL, question, company, period, basis,
+                    metrics=plan.metrics if plan is not None else (), report_type=report_type,
+                )
+                seen = {query_key(query) for query in report_queries}
+                alternatives = [query for query in alternatives if query_key(query) not in seen]
                 report_queries.extend(alternatives)
+                details.expanded_queries.extend(alternatives)
+                logger.info("Query expansion | request=%s | %s | added_queries=%r | final_queries=%r",
+                            details.request_id, "applied" if alternatives else "no_additions",
+                            alternatives, report_queries)
                 details.expansion_status = (
                     f"Added {len(alternatives)} alternative search queries."
                     if alternatives else "Query expansion returned no additional searches."
                 )
                 describe(details.expansion_status)
-        except Exception:
-            details.expansion_status = "Query expansion unavailable. Used the original research query."
-    elif report_queries:
-        logger.info("Query expansion | disabled")
+        except Exception as exc:
+            details.expansion_status = "Query expansion unavailable. Continued with the initial search queries."
+            logger.warning("Query expansion | request=%s | fallback | error=%s | final_queries=%r",
+                           details.request_id, type(exc).__name__, report_queries)
+    else:
+        logger.info("Query expansion | request=%s | skipped | initial_queries=%r",
+                    details.request_id, report_queries)
 
     with database() as connection, connection.cursor() as cursor:
         financial_evidence = []
@@ -469,7 +512,14 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
         financial_evidence.extend({
             "kind": "financial_fact",
             "label": fact.source.citation,
-            "excerpt": f"{fact.metric.replace('_', ' ')}: {fact.value:f} {fact.unit or ''} ({basis})",
+            "excerpt": (f"{fact.company} {fact.period} {fact.basis} "
+                        f"{fact.metric.replace('_', ' ')}: {format_fact_value(fact.value, fact.unit)}"),
+            "company": fact.company,
+            "period": fact.period,
+            "basis": fact.basis,
+            "metric": fact.metric,
+            "value": str(fact.value),
+            "unit": fact.unit,
         } for fact in numbers.facts)
         available_comparisons = set()
         for change in numbers.changes:
@@ -520,6 +570,19 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
                     describe("Cited the available facts and identified missing comparisons.")
                     return "\n\n".join(lines), financial_evidence
 
+            if (not conflict_resolutions and not requested_comparisons and requested_metrics and len(requested_metrics) == 1
+                    and len(numbers.facts) == 1 and numbers.facts[0].unit
+                    and is_exact_metric_lookup(question, numbers.facts[0])):
+                fact = numbers.facts[0]
+                with phase("Structured fact answer", chat_label="Numbers Agent · Presenting the verified fact") as describe:
+                    logger.info("Structured fact answer | request=%s | metric=%s | source=%r | grader=skipped",
+                                details.request_id, fact.metric, fact.source.citation)
+                    describe("Matched the requested metric, quarter, reporting basis, and unit.")
+                    metric = fact.metric.replace("_", " ").replace("ebitda", "EBITDA")
+                    value = format_fact_value(fact.value, fact.unit)
+                    return (f"{fact.company}’s {fact.period} {fact.basis} {metric} was "
+                            f"**{value}** [S1]."), financial_evidence
+
         embedded_count = None
 
         def search(queries):
@@ -535,6 +598,8 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
                     """, company=company, period=period, doc_type=report_type)
                     embedded_count = cursor.fetchone()[0]
             vector_client = get_client() if embedded_count else None
+            logger.info("Report search | request=%s | batch=%d | queries=%r",
+                        details.request_id, len(details.rerank_statuses) + 1, queries)
             passages, status = search_reports(
                 cursor, company, period, queries, compartment, vector_client, rerank=generate,
                 report_type=report_type,
@@ -544,14 +609,27 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
             return passages
 
         if generate:
-            first_search = True
+            def retrieve_initial():
+                return [*search(report_queries), *financial_evidence]
 
-            def retrieve(query):
-                nonlocal first_search
-                if first_search:
-                    first_search = False
-                    return [*search(report_queries), *financial_evidence]
-                return search([query])
+            def expand_retry(search_query, missing_evidence):
+                with phase("Evidence retry expansion", chat_label="Query Expansion · Targeting missing evidence") as describe:
+                    try:
+                        alternatives = expand_query(
+                            get_client(), compartment, CHAT_MODEL, question, company, period, basis,
+                            max_queries=2, metrics=plan.metrics if plan is not None else (),
+                            report_type=report_type, missing_evidence=missing_evidence,
+                            focus_query=search_query,
+                        )
+                    except Exception as exc:
+                        logger.warning("Evidence retry expansion | request=%s | fallback | error=%s | query=%r",
+                                       details.request_id, type(exc).__name__, search_query)
+                        describe("Continued with the grader’s suggested search.")
+                        return []
+                    logger.info("Evidence retry expansion | request=%s | suggested=%r | missing_evidence=%r | rewrites=%r",
+                                details.request_id, search_query, missing_evidence, alternatives)
+                    describe(f"Generated {len(alternatives)} targeted rewrites.")
+                    return alternatives
 
             def grade_json(instructions, payload, *, max_tokens):
                 return complete_chat(get_client(), compartment, instructions, payload,
@@ -559,8 +637,8 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
 
             with phase("Evidence Grader"):
                 sources, sufficient = find_answer_evidence(
-                    question, scope, retrieve, grade_json,
-                    initial_queries=report_queries, on_grade=details.record_grade,
+                    question, scope, retrieve_initial, grade_json,
+                    retry_search=search, expand_retry=expand_retry, initial_queries=report_queries, on_grade=details.record_grade,
                 )
         else:
             passages = search(report_queries)
@@ -614,6 +692,8 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
         "Otherwise, cite the report only if it explicitly states that figure for the requested scope. "
         "For a growth rate or margin change, use and cite only the matching financial_comparison evidence. "
         "For each requested comparison, report the current value, comparison-period value, and calculated change. "
+        "If a broad question can refer to several metrics, label each metric supported by the evidence "
+        "and keep their explanations distinct. "
         "State the reporting basis. Cite report evidence for management commentary and other narrative claims. "
         "Do not calculate figures, give buy/sell/hold recommendations, or give price targets. "
         "Attribute each outlook or forecast to the person or group who gave it and present it as forward-looking. "
@@ -682,7 +762,7 @@ def run_research_request(request, details, choices):
     resolutions = {}
     answer, sources = ask(
         request["question"], *scope, plan=request["plan"],
-        use_query_expansion=request["query_expansion"], details=details,
+        route=request.get("route"), details=details,
         conflict_choices=choices, conflict_resolutions=resolutions,
     )
     return add_reviewed_figures(answer, sources, resolutions)
@@ -753,14 +833,22 @@ def show_answer(answer, sources, generate, turn, details=None):
                 st.text(source["excerpt"])
     if details is None:
         return
-    if details.expansion_status or details.rerank_statuses or len(details.queries) > 1:
+    if details.routing_status or details.expansion_status or details.rerank_statuses or details.queries:
         with st.expander("Search details"):
+            if details.routing_status:
+                st.caption(details.routing_status)
             if details.expansion_status:
                 st.caption(details.expansion_status)
             for status in dict.fromkeys(details.rerank_statuses):
                 st.caption(status)
-            for query in details.queries:
-                st.text(query)
+            if details.expanded_queries:
+                st.caption("Queries added by expansion")
+                for query in details.expanded_queries:
+                    st.text(query)
+            if details.queries:
+                st.caption("All queries sent to report search")
+                for query in details.queries:
+                    st.text(query)
     if details.grades:
         with st.expander("Evidence grades"):
             for stage, grade in details.grades:
@@ -803,7 +891,7 @@ def show_chat_reply(scope, answer, sources, turn, details=None, *, replay_progre
         st.text(f"{company} · {period} · {basis.capitalize()}")
         show_answer(answer, sources, generate, turn, details)
     else:
-        show_answer(answer, [], False, turn)
+        show_answer(answer, [], False, turn, details)
 
 
 def welcome_chat(coverage):
@@ -832,7 +920,7 @@ def chat_composer(enabled, *, awaiting_review=False):
     with st.bottom:
         with st.container(horizontal_alignment="center"):
             with st.container(width=960):
-                prompt, model, options = st.columns((6, 1, 0.45), gap="small", vertical_alignment="center")
+                prompt, model = st.columns((6, 1), gap="small", vertical_alignment="center")
                 with prompt:
                     question = st.chat_input(
                         ("Ask about a company and fiscal quarter" if enabled else
@@ -845,12 +933,7 @@ def chat_composer(enabled, *, awaiting_review=False):
                         "Gemini", value=True, key="use_gemini", disabled=not enabled, persist_state="session",
                         help="Generate a written answer. OCI forwards your question and retrieved excerpts to Google Gemini.",
                     )
-                with options.popover("", icon=":material/manage_search:", help="Search options", disabled=not enabled):
-                    use_query_expansion = st.toggle(
-                        "Expand search queries", key="use_query_expansion", persist_state="session",
-                        help="Use Gemini to create up to three additional searches for questions that need report excerpts.",
-                    )
-    return question, generate, use_query_expansion
+    return question, generate
 
 
 def show_error(exc):
@@ -956,8 +1039,8 @@ def main():
                             st.session_state.pop("pending_research_question", None)
                             st.session_state.pop("pending_conflict_review", None)
                             st.rerun()
-            question, generate, use_query_expansion = (
-                chat_composer(pending_review is None, awaiting_review=pending_review is not None) if chat_tab.open else (None, False, False)
+            question, generate = (
+                chat_composer(pending_review is None, awaiting_review=pending_review is not None) if chat_tab.open else (None, False)
             )
             if pending_review is not None:
                 example = None
@@ -986,8 +1069,17 @@ def main():
                                     prior_question if (clarifying or scope_reply) and prior_question else question
                                 )
                                 decision = research_lead(question, research_question, coverage, context,
-                                                         clarifying=clarifying)
+                                                         clarifying=clarifying, classify=classify_query)
                                 plan = decision.plan
+                                route = decision.route
+                                research_question = decision.resolved_question or research_question
+                                if route is not None:
+                                    details.routing_status = f"Query Router selected {route.action}. {route.reason}"
+                                    logger.info("Query Router | request=%s | route=%s | question=%r | "
+                                                "company=%r | period=%r | basis=%r | reason=%r",
+                                                details.request_id, route.action, research_question,
+                                                decision.scope.companies or decision.scope.company,
+                                                decision.scope.period, decision.scope.basis, route.reason)
                                 if plan is None:
                                     describe("Asked for clarification." if decision.clarify else "Replied without a search.")
                                 else:
@@ -996,18 +1088,19 @@ def main():
                                     describe(f"{company} · {period} · {basis.capitalize()}")
                             scope = None
                             if decision.clarify:
-                                logger.info("Research Lead | needs clarification")
+                                logger.info("Query expansion | request=%s | skipped | clarification=%r",
+                                            details.request_id, decision.message)
                                 answer, sources = decision.message, []
                                 st.session_state["pending_research_question"] = (decision.scope, research_question)
                             elif plan is None:
-                                logger.info("Research Lead | no research plan")
+                                logger.info("Query Router | request=%s | no_search", details.request_id)
                                 answer, sources = decision.message, []
                                 st.session_state.pop("pending_research_question", None)
                             else:
                                 scope = company, period, basis, generate
                                 request = {
                                     "scope": scope, "plan": plan, "question": research_question,
-                                    "display_question": question, "query_expansion": use_query_expansion,
+                                    "display_question": question, "route": route,
                                     "context": decision.scope,
                                 }
                                 answer, sources = run_research_request(request, details, {})

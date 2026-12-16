@@ -60,7 +60,10 @@ def fixture_services():
 
 
 def fixture_completion(_client, _compartment, _instructions, payload, *, json_mode=False, max_tokens=900):
-    """Simulate grading and quote retrieved passages with their supplied IDs."""
+    """Simulate routing and grading, and quote retrieved passages with their supplied IDs."""
+    if "companies" in payload and "evidence" not in payload:
+        return json.dumps({"action": "direct", "reason": "The fixture question has a specific target.",
+                           "clarification": ""})
     company = payload["company"]
 
     def matches(row):
