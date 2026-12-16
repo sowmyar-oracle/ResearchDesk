@@ -10,6 +10,12 @@ from pathlib import PurePosixPath
 import re
 from uuid import uuid4
 
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).with_name(".env")) 
+
 from langgraph.types import Command
 from markdown_it import MarkdownIt
 import oci
@@ -29,7 +35,7 @@ from embed_report_chunks import database_options, embed, embed_missing_chunks, i
 from evidence_grader import assess_evidence, extract_document_entries, ordered_source_ids, retry_search_queries
 from excel_fact_pack import UPLOAD_LIMIT_MB, insert_fact_pack, read_fact_pack
 from fact_checker import CITATION_GROUP, CheckReport, verify_draft
-from guardrails import filter_report_excerpt
+from guardrails import filter_report_excerpt, redact_pii
 from llm_chunker import pdf_chunks
 from numbers_agent import get_metric, run_numbers_agent
 from phase_logging import phase
@@ -182,6 +188,8 @@ def index_pdf(file, company, period, doc_type, prepared_chunks=None, warnings=No
     filename = PurePosixPath(file.name.replace("\\", "/")).name
     if len(filename) > 120:
         raise ValueError("Shorten the PDF filename to 120 characters or fewer.")
+    if any(redact_pii(value) != value for value in (filename, company, period)):
+        raise ValueError("Remove personal identifiers from the PDF filename, company, and quarter before indexing.")
     content = file.getvalue()
     object_name = f"upload:{sha256(content).hexdigest()}"
     keys = {"company": company, "period": period, "doc_type": doc_type, "filename": filename}
@@ -190,7 +198,7 @@ def index_pdf(file, company, period, doc_type, prepared_chunks=None, warnings=No
         chunks = prepared_chunks if prepared_chunks is not None else pdf_chunks(content, warnings=warnings)
         if not chunks:
             raise ValueError("The PDF has no extractable text or tables. Use a text-based or OCR-processed PDF.")
-        pending = [chunk for chunk in chunks if chunk[1] not in existing]
+        pending = [(page, kind, redact_pii(text)) for page, kind, text in chunks if kind not in existing]
         if not pending:
             return 0
         with phase("OCI inference client"):
@@ -1463,9 +1471,14 @@ def main():
                 example = None
             question = question or example
             if question:
+                redacted_question = redact_pii(question)
+                pii_redacted = redacted_question != question
+                question = redacted_question
                 welcome.empty()
                 with conversation.chat_message("user"):
                     show_question(question)
+                    if pii_redacted:
+                        st.caption("Personal identifiers were redacted before research.")
                 with conversation.chat_message("assistant", avatar=":material/query_stats:"):
                     details = SearchDetails()
                     progress = st.empty()
@@ -1547,7 +1560,7 @@ def main():
                 library.clear()
                 show_error(exc)
         st.subheader("Upload a report", anchor=False)
-        st.caption("Preview and indexing send extracted page text to Gemini through OCI to group sentences.")
+        st.caption("Recognized personal identifiers are redacted before extracted text is sent to Gemini through OCI.")
         with st.form("upload"):
             file = st.file_uploader("Company report", type=["pdf"], max_upload_size=25,
                                     help="Upload a text-based PDF up to 25 MB.")
@@ -1566,6 +1579,8 @@ def main():
                 st.error("Choose a PDF to preview.")
             else:
                 try:
+                    if redact_pii(file.name) != file.name:
+                        raise ValueError("Remove personal identifiers from the PDF filename before previewing.")
                     chunk_warnings = []
                     with st.spinner("Preparing OCI chunk preview…"):
                         chunks = pdf_chunks(content, warnings=chunk_warnings)

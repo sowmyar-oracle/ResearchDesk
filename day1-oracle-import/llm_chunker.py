@@ -15,6 +15,7 @@ import pdfplumber
 
 from oci.exceptions import ServiceError
 from conflict_detector import heading_basis
+from guardrails import redact_pii
 from phase_logging import phase
 from oci.generative_ai_inference.models import (
     ChatDetails, GenericChatRequest, OnDemandServingMode,
@@ -152,7 +153,7 @@ class OCILLMChunker:
         self.warnings = warnings if warnings is not None else []
 
     def split(self, text):
-        text = " ".join(text.split())
+        text = redact_pii(" ".join(text.split()))
         spans = sentence_spans(text)
         if not spans:
             return []
@@ -198,7 +199,7 @@ def pdf_chunks(content, client=None, compartment=None, warnings=None):
             for text in chunker.split(text_page.extract_text() or ""):
                 chunks.append((page.page_number, "text", text))
             for table in tables:
-                rows = [" | ".join(" ".join((cell or "").split()) for cell in row)
+                rows = [redact_pii(" | ".join(" ".join((cell or "").split()) for cell in row))
                         for row in table.extract()]
                 if any(row.strip(" |") for row in rows):
                     # Preserve the basis when the PDF prints its heading immediately above the grid.
@@ -211,7 +212,7 @@ def pdf_chunks(content, client=None, compartment=None, warnings=None):
                     above = max(previous_bottom, top - 50)
                     if above < top:
                         heading_lines = (page.crop((left, above, right, top)).extract_text() or "").splitlines()
-                        headings = [line.strip() for line in heading_lines if heading_basis(line.strip())]
+                        headings = [redact_pii(line.strip()) for line in heading_lines if heading_basis(line.strip())]
                         if len({heading_basis(line) for line in headings}) == 1:
                             rows[:0] = headings
                     chunks.append((page.page_number, "table", "\n".join(rows)))

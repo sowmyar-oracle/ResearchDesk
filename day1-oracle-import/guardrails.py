@@ -1,4 +1,4 @@
-"""Input checks and report excerpt filtering for Research Desk."""
+"""Input checks, report excerpt filtering, and PII redaction for Research Desk."""
 
 import logging
 import re
@@ -85,3 +85,29 @@ def filter_report_excerpt(excerpt: str) -> str:
         logger.warning("Filtered %d instruction-like segment(s) from a report excerpt", removed)
         return "".join(kept).strip()
     return excerpt
+
+
+PHONE_NUMBER = r"(?:(?:\(\d{3}\)|\d{3})[ .-]?\d{3}[ .-]?\d{4}|\d{5}[ .-]\d{5})"
+LABEL_SEPARATOR = r"[ \t]*(?:[:=#][ \t]*)?(?:\|[ \t]*)?"
+
+REDACTIONS = (
+    (re.compile(r"\b[\w.!#$%&'*+/=?^`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}\b", re.I),
+     "[REDACTED EMAIL]"),
+    (re.compile(rf"(\b(?:phone|mobile|tel(?:ephone)?)\b(?:\s+(?:number|no\.?))?{LABEL_SEPARATOR})"
+                rf"(?:\+\d{{1,3}}[ .-]?)?{PHONE_NUMBER}(?!\w|[ .-]\d)", re.I),
+     r"\g<1>[REDACTED PHONE]"),
+    (re.compile(rf"(?<![\w+])\+\d{{1,3}}[ .-]{PHONE_NUMBER}(?!\w|[ .-]\d)"),
+     "[REDACTED PHONE]"),
+    (re.compile(rf"(\bAadhaar\b(?:\s+(?:number|no\.?))?{LABEL_SEPARATOR})"
+                r"\d{4}[ -]?\d{4}[ -]?\d{4}(?!\w|[ -]\d)", re.I),
+     r"\g<1>[REDACTED AADHAAR]"),
+    (re.compile(rf"(\bPAN\b(?:\s+(?:number|no\.?))?{LABEL_SEPARATOR})[A-Z]{{5}}\d{{4}}[A-Z]\b", re.I),
+     r"\g<1>[REDACTED PAN]"),
+)
+
+
+def redact_pii(text: str) -> str:
+    """Replace recognized identifiers and preserve surrounding evidence and labels."""
+    for pattern, replacement in REDACTIONS:
+        text = pattern.sub(replacement, text)
+    return text
