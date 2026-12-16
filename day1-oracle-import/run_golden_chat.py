@@ -134,9 +134,17 @@ def run_case(case, timeout, *, offline=False):
         errors = " ".join(str(item.value) for item in app.error)
         error_code = re.search(r"\b(?:ORA|DPY)-\d+\b", errors)
         raise RuntimeError("Chat raised an error" + (f" ({error_code[0]})" if error_code else "."))
-    scope, _, answer, sources, *_ = app.session_state["messages"][-1]
+    scope, _, answer, sources, *saved_details = app.session_state["messages"][-1]
     normalized = re.sub(r"(?<=\d),(?=\d)", "", answer.replace("*", ""))
     issues = [description for description, pattern in case.expected if not re.search(pattern, normalized, re.I)]
+    if case.name == "arcadia-margin":
+        steps = getattr(saved_details[0], "steps", ()) if saved_details else ()
+        if not any(
+            writer.label.startswith("Writer ·") and checker.label.startswith("Fact-Checker ·")
+            and checker.state == "complete"
+            for writer, checker in zip(steps, steps[1:])
+        ):
+            issues.append("completed Fact-Checker step immediately after Writer")
     if case.name == "deccan-restatement" and re.search(number("2012"), normalized):
         issues.append("use the selected PDF value in the final answer")
 
