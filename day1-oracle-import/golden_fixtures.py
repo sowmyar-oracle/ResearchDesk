@@ -7,6 +7,7 @@ from pathlib import Path
 import sqlite3
 from unittest.mock import patch
 
+from fact_checker import CITATION_GROUP, split_sentences
 import research_desk as ui
 
 
@@ -75,11 +76,28 @@ def fixture_completion(_client, _compartment, _instructions, payload, *, json_mo
         return company == "Sahyadri Cements" and "expects stable demand" in text
 
     evidence = payload["evidence"]
+    if json_mode and "sentences" in payload:
+        # The fixture Writer emits excerpts verbatim, so only approve a sentence
+        # when its own cited excerpt contains it.
+        def support(item):
+            claim = " ".join(CITATION_GROUP.sub("", item["sentence"]).split()).rstrip(".")
+            return bool(claim) and any(
+                claim in " ".join(evidence[source_id]["excerpt"].split())
+                for source_id in item["source_ids"]
+            )
+
+        return json.dumps({
+            key: "supported" if support(item) else "unsupported"
+            for key, item in payload["sentences"].items()
+        })
     if json_mode:
         grades = {f"S{i}": "direct" if matches(row) else "irrelevant"
                   for i, row in enumerate(evidence, 1)}
         enough = "direct" in grades.values()
         return json.dumps({"sufficient": enough, "source_grades": grades, "search_query": "",
                            "missing_evidence": "" if enough else "The requested information was not found."})
-    return "\n\n".join(f"{row['excerpt']} [{source_id}]" for source_id, row in evidence.items()
-                       if matches(row))
+    return "\n\n".join(
+        f"{sentence} [{source_id}]"
+        for source_id, row in evidence.items() if matches(row)
+        for sentence in split_sentences(" ".join(row["excerpt"].split()))
+    )
