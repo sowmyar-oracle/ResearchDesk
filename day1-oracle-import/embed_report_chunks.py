@@ -30,7 +30,7 @@ def inference_client(region=None):
     return oci.generative_ai_inference.GenerativeAiInferenceClient(config, timeout=(10, 60))
 
 
-def connect_database(prompt=getpass):
+def database_options(prompt=getpass):
     username = environ.get("RESEARCH_DB_USER", "ADMIN")
     dsn = environ["RESEARCH_DB_DSN"]
     wallet = {}
@@ -45,7 +45,11 @@ def connect_database(prompt=getpass):
         }
 
     password = environ.get("RESEARCH_DB_PASSWORD") or prompt("Database password: ")
-    return oracledb.connect(user=username, password=password, dsn=dsn, **wallet)
+    return {"user": username, "password": password, "dsn": dsn, **wallet}
+
+
+def connect_database(prompt=getpass):
+    return oracledb.connect(**database_options(prompt))
 
 
 def embed_missing_chunks(connection, client, compartment_id, on_batch=None):

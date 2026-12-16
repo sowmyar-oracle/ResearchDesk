@@ -18,7 +18,7 @@ class FixtureCursor(sqlite3.Cursor):
     def __exit__(self, *_):
         self.close()
 
-    def execute(self, sql, parameters=(), *, fetch_decimals=False, **binds):
+    def execute(self, sql, parameters=(), *, fetch_decimals=False, fetch_lobs=None, **binds):
         sql = sql.replace("DBMS_LOB.SUBSTR", "lob_substr").replace("FROM dual", "")
         return super().execute(sql, binds or parameters)
 
@@ -65,6 +65,33 @@ def fixture_completion(_client, _compartment, _instructions, payload, *, json_mo
     if "companies" in payload and "evidence" not in payload:
         return json.dumps({"action": "direct", "reason": "The fixture question has a specific target.",
                            "clarification": ""})
+    if payload.get("operation") == "brief_write":
+        planned = (
+            ("What drove the quarter", "Volumes improved with construction activity."),
+            ("Management outlook", "Management expects stable demand through the second half."),
+            ("Watch-points", "Management noted execution, cost and customer concentration risks."),
+        )
+        claims = []
+        for section, sentence in planned:
+            for source_id, row in payload["evidence"].items():
+                if sentence.rstrip(".").lower() in row["excerpt"].lower():
+                    claims.append({"section": section, "text": sentence, "citations": [source_id]})
+                    break
+        return json.dumps({"claims": claims})
+    if json_mode and "sentences" in payload:
+        evidence = payload["evidence"]
+
+        def supported(item):
+            claim = " ".join(CITATION_GROUP.sub("", item["sentence"]).split()).rstrip(".").lower()
+            return bool(claim) and any(
+                claim in " ".join(evidence[source_id]["excerpt"].split()).lower()
+                for source_id in item["source_ids"]
+            )
+
+        return json.dumps({
+            key: "supported" if supported(item) else "unsupported"
+            for key, item in payload["sentences"].items()
+        })
     company = payload["company"]
 
     def matches(row):
@@ -76,20 +103,6 @@ def fixture_completion(_client, _compartment, _instructions, payload, *, json_mo
         return company == "Sahyadri Cements" and "expects stable demand" in text
 
     evidence = payload["evidence"]
-    if json_mode and "sentences" in payload:
-        # The fixture Writer emits excerpts verbatim, so only approve a sentence
-        # when its own cited excerpt contains it.
-        def support(item):
-            claim = " ".join(CITATION_GROUP.sub("", item["sentence"]).split()).rstrip(".")
-            return bool(claim) and any(
-                claim in " ".join(evidence[source_id]["excerpt"].split())
-                for source_id in item["source_ids"]
-            )
-
-        return json.dumps({
-            key: "supported" if support(item) else "unsupported"
-            for key, item in payload["sentences"].items()
-        })
     if json_mode:
         grades = {f"S{i}": "direct" if matches(row) else "irrelevant"
                   for i, row in enumerate(evidence, 1)}

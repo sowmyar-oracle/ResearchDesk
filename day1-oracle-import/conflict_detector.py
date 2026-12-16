@@ -178,7 +178,7 @@ def find_conflicts(cursor, facts):
                 AND p.page_num = t.page_num AND p.chunk_type = 'table'
           ))))
         ORDER BY t.period, t.source_file, t.page_num, t.chunk_id
-    """, company=facts[0].company, earliest_period=min(fact.period for fact in facts))
+    """, company=facts[0].company, earliest_period=min(fact.period for fact in facts), fetch_lobs=False)
     pages = defaultdict(lambda: {"table": [], "text": []})
     for period, doc_type, filename, page, kind, content in cursor:
         if content is not None:

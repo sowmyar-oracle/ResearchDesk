@@ -22,7 +22,7 @@ source ./.env
 python day1-oracle-import/run_golden_chat.py
 ```
 
-The runner submits each question in a fresh Streamlit chat session. It checks reply text and actual citation anchors. For the restatement question, it checks both values and sources in the review form, selects the PDF figure, and verifies the cited answer. For the brief, it checks for the analyst approval control.
+The runner submits each question in a fresh Streamlit chat session. It checks reply text and actual citation anchors. The Arcadia case also checks that the Fact-Checker runs after the Writer and that the verified reply cites the transcript. For the restatement question, it checks both values and sources in the review form, selects the PDF figure, and verifies the cited answer. For the brief, it verifies the template and fact-check results, confirms the draft pauses for sign-off, approves it as **Golden Analyst**, and checks the final cited brief.
 
 Use `--offline` to run the suite locally with the bundled CSVs, an in-memory database and deterministic inference fixtures. The Aster Vale case uses one verified row from the supplemental dataset.
 
@@ -38,7 +38,7 @@ To rerun specific cases:
 python day1-oracle-import/run_golden_chat.py --case deccan-revenue --case aster-append
 ```
 
-**PENDING** marks the remaining brief sign-off gap. The runner submits the question and lists the unmet checks. Unexpected answer failures and service errors produce a nonzero exit code. Sentence-level faithfulness still needs human review or the planned Fact-Checker.
+Answer failures and service errors produce a nonzero exit code. The offline run checks the workflow with fixture responses. The live run uses OCI for the narrative fact-check, and the analyst reviews the checked draft before approval.
 
 ## Day 2 guardrail tests
 

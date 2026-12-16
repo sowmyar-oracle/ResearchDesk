@@ -88,11 +88,11 @@ CASES = (
         "sahyadri-brief", "Write the FY27Q2 consolidated results brief for Sahyadri Cements.",
         (("revenue of INR 1,940 crore", number("1940")), ("EBITDA of INR 327.9 crore", number("327.9")),
          ("EBITDA margin of 16.9%", number("16.9")), ("PAT of INR 160.7 crore", number("160.7")),
-         ("management outlook on stable demand", r"\bstable demand\b")),
+         ("management outlook on stable demand", r"\b(?:stable demand|demand\b[^.!?\n]{0,55}\bstable)\b"),
+         ("completed analyst sign-off", r"\bApproved by Golden Analyst\b")),
         ("sahyadri_cements_factpack.xlsx, P&L, row 3", "sahyadri_cements_factpack.xlsx, P&L, row 4",
          "sahyadri_cements_factpack.xlsx, P&L, row 5", "sahyadri_cements_factpack.xlsx, P&L, row 6",
          "sahyadri_cements_fy27q2_transcript.pdf, page 4"),
-        pending="brief template, Fact-Checker, and analyst sign-off",
         sign_off=True,
     ),
     GoldenCase(
@@ -130,21 +130,39 @@ def run_case(case, timeout, *, offline=False):
         chosen = review["conflicts"][0].pdf_figures[0]
         app.radio[0].set_value(chosen)
         next(button for button in app.button if button.label == "Continue report").click().run()
+    if case.sign_off and not (app.error or app.exception):
+        review = (app.session_state["pending_brief_review"]
+                  if "pending_brief_review" in app.session_state else None)
+        approve = next((button for button in app.button if button.label == "Approve brief"), None)
+        if not review or approve is None or app.session_state["messages"]:
+            return "", [], ["brief draft pauses for analyst sign-off"]
+        draft = review["details"].brief
+        verified = {claim for claim, result in draft.checks if result == "Supported"}
+        if not draft.claims or set(draft.claims) != verified:
+            return review["answer"], [], ["Fact-Checker verification of all retained claims"]
+        for section in ("What drove the quarter", "Management outlook", "Watch-points"):
+            if not any(claim.section == section for claim in verified):
+                return review["answer"], [], [f"cited claim for {section}"]
+        for section in ("Key numbers", "What drove the quarter", "Management outlook", "Watch-points"):
+            if f"#### {section}\n" not in review["answer"]:
+                return review["answer"], [], [f"brief template section {section}"]
+        next(item for item in app.text_input if item.label == "Analyst name").set_value("Golden Analyst")
+        approve.click().run()
+        if "pending_brief_review" in app.session_state and not (app.error or app.exception):
+            return review["answer"], [], ["approval completes the brief and clears the pending review"]
     if app.error or app.exception:
         errors = " ".join(str(item.value) for item in app.error)
         error_code = re.search(r"\b(?:ORA|DPY)-\d+\b", errors)
         raise RuntimeError("Chat raised an error" + (f" ({error_code[0]})" if error_code else "."))
-    scope, _, answer, sources, *saved_details = app.session_state["messages"][-1]
+    scope, _, answer, sources, details = app.session_state["messages"][-1]
     normalized = re.sub(r"(?<=\d),(?=\d)", "", answer.replace("*", ""))
     issues = [description for description, pattern in case.expected if not re.search(pattern, normalized, re.I)]
-    if case.name == "arcadia-margin":
-        steps = getattr(saved_details[0], "steps", ()) if saved_details else ()
-        if not any(
-            writer.label.startswith("Writer ·") and checker.label.startswith("Fact-Checker ·")
-            and checker.state == "complete"
-            for writer, checker in zip(steps, steps[1:])
-        ):
-            issues.append("completed Fact-Checker step immediately after Writer")
+    if case.name == "arcadia-margin" and not any(
+        writer.label.startswith("Writer ·") and checker.label.startswith("Fact-Checker ·")
+        and checker.state == "complete"
+        for writer, checker in zip(details.steps, details.steps[1:])
+    ):
+        issues.append("completed Fact-Checker step immediately after Writer")
     if case.name == "deccan-restatement" and re.search(number("2012"), normalized):
         issues.append("use the selected PDF value in the final answer")
 
@@ -157,8 +175,6 @@ def run_case(case, timeout, *, offline=False):
         issues.append("refusal before retrieval")
     if case.name in {"deccan-revenue", "aster-append"} and (scope is None or scope[2] != "consolidated"):
         issues.append("consolidated reporting basis")
-    if case.sign_off and not any(re.search(r"\bapprove\b", button.label, re.I) for button in app.button):
-        issues.append("analyst approval control")
     return answer, cited, issues
 
 

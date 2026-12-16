@@ -115,8 +115,14 @@ def route_query(question, plan, classify):
     """Evaluate evidence ambiguity after the Research Lead resolves the search scope."""
     if len(plan.companies) > 1:
         return QueryRoute("direct", "Use the dedicated peer comparison workflow.")
+    if plan.task == "brief":
+        return QueryRoute("direct", "Use the results brief template and its section searches.")
     if not plan.topics:
         return QueryRoute("direct", "Use the structured financial lookup.")
+    if (len(plan.metrics) == 1 and len(plan.topics) == 1 and question.count("?") <= 1
+            and re.match(r"\s*why did\b", question, re.I)
+            and not re.search(r"\b(?:or|versus|vs)\b", question, re.I)):
+        return QueryRoute("direct", "Search for the drivers of the named metric.")
     if classify is None:
         return QueryRoute("direct", "Semantic routing is unavailable.")
 

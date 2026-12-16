@@ -39,6 +39,7 @@ SUPPORT_INSTRUCTIONS = (
     "comparison is YoY or QoQ, and whether a cause or outlook is attributed to management. "
     "A matching number for another metric or scope does not support the claim. For financial "
     "amounts use the matching structured fact or comparison, including its source and scope. "
+    "When requested_report_type is set, an explicitly reported figure may support a claim about what that report says. "
     "Growth and margin changes require the matching structured comparison. Do not infer, "
     "recalculate, or round figures. The supplied analyst conflict decisions are authoritative. "
     "Do not validate a value excluded by an analyst decision. Do not approve investment advice, "
@@ -111,7 +112,7 @@ def numeric_values(text):
         yield value, unit
 
 
-def check_citations(sentence, evidence):
+def check_citations(sentence, evidence, *, report_figures=False):
     matches = CITATION_LIKE.findall(sentence)
     if not matches or any(not CITATION_GROUP.fullmatch(match) for match in matches):
         return SentenceCheck(sentence, (), "unsupported", "Missing or malformed citation.")
@@ -129,6 +130,7 @@ def check_citations(sentence, evidence):
     if values:
         allowed = {
             value for label in source_ids if evidence[label]["kind"] in FINANCIAL_KINDS
+            or (report_figures and evidence[label]["kind"] == "report")
             for value in numeric_values(evidence[label]["excerpt"])
         }
         if not values <= allowed:
@@ -182,7 +184,10 @@ def check_draft(draft, evidence, context, complete):
         if bullet:
             text = text[bullet.end():]
         first = len(rows)
-        rows.extend(check_citations(sentence, evidence) for sentence in split_sentences(text))
+        rows.extend(
+            check_citations(sentence, evidence, report_figures=bool(context.get("requested_report_type")))
+            for sentence in split_sentences(text)
+        )
         blocks.append(("", "- " if bullet else "", range(first, len(rows))))
 
     checked, unavailable = grade_support(rows, evidence, context, complete)
