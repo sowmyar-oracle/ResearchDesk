@@ -72,6 +72,13 @@ CASES = (
         ("deccan_cement_fy27q2_presentation.pdf, page 10",),
     ),
     GoldenCase(
+        "deccan-restatement-list",
+        "What line items are listed in the restatement table in Deccan Cement’s FY27Q2 investor presentation?",
+        (("FY27Q1 consolidated revenue marked as restated", r"\bFY27Q1 consolidated revenue \(restated\)"),
+         ("restated revenue of INR 2,031 crore", number("2031") + r"\s*crore\b")),
+        ("deccan_cement_fy27q2_presentation.pdf, page 10",),
+    ),
+    GoldenCase(
         "nimbus-dividend", "What is Nimbus Software’s dividend policy in the FY27Q2 reports?",
         (("policy stated as missing from the reports",
           r"\b(?:not (?:found|mention\w*|disclos\w*|provid\w*|contain\w*|available)|"

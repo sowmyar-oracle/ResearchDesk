@@ -19,7 +19,10 @@ from oci.generative_ai_inference.models import (
 import oracledb
 import streamlit as st
 
-from conflict_detector import ReviewRequired, exclude_unresolved_comparisons, reviewed_figures
+from conflict_detector import (
+    TEXT_RESTATEMENT, ReviewRequired, cell_period, detected_unit,
+    exclude_unresolved_comparisons, figure_value, reviewed_figures,
+)
 from embed_report_chunks import database_options, embed, embed_missing_chunks, inference_client
 from evidence_grader import extract_document_entries, find_answer_evidence, ordered_source_ids
 from fact_checker import CITATION_GROUP, CheckReport, verify_draft
@@ -29,7 +32,9 @@ from numbers_agent import get_metric, run_numbers_agent
 from phase_logging import observe_progress, phase
 from query_expansion import expand_query, query_key
 from report_reranker import RERANK_CANDIDATES, VECTOR_RESULTS, rerank_report_sources
-from research_lead import METRICS, QueryRoute, ResearchPlan, Scope, is_new_question, is_scope_reply, research_lead
+from research_lead import (
+    METRICS, QueryRoute, ResearchPlan, Scope, is_new_question, is_scope_reply, matching_metrics, research_lead,
+)
 from results_brief import BriefDraft, KEY_METRICS, SECTIONS, build_brief, check_claims, edited_claims, plain_markdown
 
 
@@ -337,6 +342,39 @@ def format_fact_value(value, unit):
     return f"{amount} {unit}" if unit else amount
 
 
+@phase("Exact restatement extraction", chat_label="Fact-Checker · Verifying restatement entries")
+def extract_restated_figures(passages, period, basis, requested_metrics):
+    """Read entries with an explicit reporting basis, fiscal quarter, and unit."""
+    entries = {}
+    sources = []
+    for row in passages:
+        for match in TEXT_RESTATEMENT.finditer(row["excerpt"]):
+            if match["basis"].lower() != basis:
+                continue
+            metric = match["metric"].strip()
+            if requested_metrics and not matching_metrics(metric, requested_metrics):
+                continue
+            quarter = cell_period(match["period"], period)
+            unit = detected_unit(match["unit"])
+            value, _ = figure_value(match["amount"])
+            if not quarter or not unit or value is None:
+                continue
+            key = (quarter, metric.casefold(), value, unit)
+            if key in entries:
+                continue
+            if row not in sources:
+                sources.append(row)
+            display_unit = unit.replace("inr ", "INR ", 1) if unit.startswith("inr ") else unit
+            display_value = format_fact_value(value, display_unit)
+            entries[key] = (f"- **{quarter} {basis} {plain_markdown(metric)} (restated)** — "
+                            f"{display_value} [S{sources.index(row) + 1}]")
+    if not entries:
+        return "", []
+    summary = ("The cited passage lists one matching entry." if len(entries) == 1
+               else "The cited passages list these matching entries.")
+    return summary + "\n\n" + "\n".join(entries.values()), sources
+
+
 def is_exact_metric_lookup(question, fact):
     """Match a single reported value request, optionally followed by a citation request."""
     company = re.escape(fact.company)
@@ -505,6 +543,12 @@ def ask(question, company, period, basis, generate=False, *, plan: ResearchPlan 
                     details.request_id, report_queries)
 
     with database() as connection, connection.cursor() as cursor:
+        if generate and not is_brief and document_listing and "restate" in terms(question):
+            with phase("Restatement report lookup", chat_label="Document Librarian · Finding restatement entries"):
+                passages = load_report_excerpts(cursor, company, period, report_type)
+            answer, sources = extract_restated_figures(passages, period, basis, requested_metrics)
+            if sources:
+                return answer, sources
         financial_evidence = []
         numbers_label = "Numbers Agent · Looking up financial facts" if requested_metrics != () else None
         with phase("Numbers Agent", chat_label=numbers_label) as describe:
