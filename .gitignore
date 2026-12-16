@@ -1,4 +1,40 @@
-/.env
-/.venv/
-__pycache__/
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.template
+/.oci/
+/.streamlit/secrets.toml
 Wallet_*.zip
+*.pem
+*.key
+*.p12
+*.sso
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local workspace files
+.DS_Store
+*.log
+/.research-desk-backup/
+/.agents/
+/Hackathon PreReads - Agentic AI on OCI.pdf
+
+# Packaged releases and optional copies of the datasets
+/research-desk-latest-code.zip
+/research_desk_append_v1.zip
+/research_desk_synthetic_data.zip
+/research_desk_synthetic_data/README.md
+/research_desk_synthetic_data/documents/
+/research_desk_synthetic_data/factpacks/
+/research_desk_synthetic_data/oracle_import/
+/research_desk_synthetic_data/source_json/
