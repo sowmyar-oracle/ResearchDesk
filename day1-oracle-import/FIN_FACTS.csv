@@ -1,0 +1,385 @@
+COMPANY,PERIOD,BASIS,METRIC,VALUE,UNIT,SOURCE_FILE,SOURCE_SHEET,SOURCE_ROW
+Arcadia Infotech,FY26Q3,consolidated,revenue,1117.7,INR crore,arcadia_infotech_factpack.xlsx,P&L,3
+Arcadia Infotech,FY26Q4,consolidated,revenue,1333.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,3
+Arcadia Infotech,FY27Q1,consolidated,revenue,1193.9,INR crore,arcadia_infotech_factpack.xlsx,P&L,3
+Arcadia Infotech,FY27Q2,consolidated,revenue,1420,INR crore,arcadia_infotech_factpack.xlsx,P&L,3
+Arcadia Infotech,FY26Q3,consolidated,ebitda,239.2,INR crore,arcadia_infotech_factpack.xlsx,P&L,4
+Arcadia Infotech,FY26Q4,consolidated,ebitda,294.7,INR crore,arcadia_infotech_factpack.xlsx,P&L,4
+Arcadia Infotech,FY27Q1,consolidated,ebitda,243.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,4
+Arcadia Infotech,FY27Q2,consolidated,ebitda,278.3,INR crore,arcadia_infotech_factpack.xlsx,P&L,4
+Arcadia Infotech,FY26Q3,consolidated,ebitda_margin,21.4,%,arcadia_infotech_factpack.xlsx,P&L,5
+Arcadia Infotech,FY26Q4,consolidated,ebitda_margin,22.1,%,arcadia_infotech_factpack.xlsx,P&L,5
+Arcadia Infotech,FY27Q1,consolidated,ebitda_margin,20.4,%,arcadia_infotech_factpack.xlsx,P&L,5
+Arcadia Infotech,FY27Q2,consolidated,ebitda_margin,19.6,%,arcadia_infotech_factpack.xlsx,P&L,5
+Arcadia Infotech,FY26Q3,consolidated,pat,162.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,6
+Arcadia Infotech,FY26Q4,consolidated,pat,200.4,INR crore,arcadia_infotech_factpack.xlsx,P&L,6
+Arcadia Infotech,FY27Q1,consolidated,pat,165.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,6
+Arcadia Infotech,FY27Q2,consolidated,pat,189.3,INR crore,arcadia_infotech_factpack.xlsx,P&L,6
+Arcadia Infotech,FY26Q3,consolidated,headcount,10500,employees,arcadia_infotech_factpack.xlsx,KPIs,3
+Arcadia Infotech,FY26Q4,consolidated,headcount,10626,employees,arcadia_infotech_factpack.xlsx,KPIs,3
+Arcadia Infotech,FY27Q1,consolidated,headcount,10752,employees,arcadia_infotech_factpack.xlsx,KPIs,3
+Arcadia Infotech,FY27Q2,consolidated,headcount,10878,employees,arcadia_infotech_factpack.xlsx,KPIs,3
+Arcadia Infotech,FY26Q3,consolidated,attrition,15.7,%,arcadia_infotech_factpack.xlsx,KPIs,4
+Arcadia Infotech,FY26Q4,consolidated,attrition,15.4,%,arcadia_infotech_factpack.xlsx,KPIs,4
+Arcadia Infotech,FY27Q1,consolidated,attrition,15.1,%,arcadia_infotech_factpack.xlsx,KPIs,4
+Arcadia Infotech,FY27Q2,consolidated,attrition,14.8,%,arcadia_infotech_factpack.xlsx,KPIs,4
+Arcadia Infotech,FY26Q3,consolidated,deal_wins,318.5,INR crore,arcadia_infotech_factpack.xlsx,Segments,3
+Arcadia Infotech,FY26Q4,consolidated,deal_wins,380.1,INR crore,arcadia_infotech_factpack.xlsx,Segments,3
+Arcadia Infotech,FY27Q1,consolidated,deal_wins,340.3,INR crore,arcadia_infotech_factpack.xlsx,Segments,3
+Arcadia Infotech,FY27Q2,consolidated,deal_wins,404.7,INR crore,arcadia_infotech_factpack.xlsx,Segments,3
+Arcadia Infotech,FY26Q3,consolidated,utilisation,81.1,%,arcadia_infotech_factpack.xlsx,KPIs,5
+Arcadia Infotech,FY26Q4,consolidated,utilisation,80.6,%,arcadia_infotech_factpack.xlsx,KPIs,5
+Arcadia Infotech,FY27Q1,consolidated,utilisation,80.1,%,arcadia_infotech_factpack.xlsx,KPIs,5
+Arcadia Infotech,FY27Q2,consolidated,utilisation,79.6,%,arcadia_infotech_factpack.xlsx,KPIs,5
+Arcadia Infotech,FY26Q3,standalone,revenue,983.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,7
+Arcadia Infotech,FY26Q4,standalone,revenue,1173.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,7
+Arcadia Infotech,FY27Q1,standalone,revenue,1050.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,7
+Arcadia Infotech,FY27Q2,standalone,revenue,1249.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,7
+Arcadia Infotech,FY26Q3,standalone,ebitda,214.4,INR crore,arcadia_infotech_factpack.xlsx,P&L,8
+Arcadia Infotech,FY26Q4,standalone,ebitda,264.1,INR crore,arcadia_infotech_factpack.xlsx,P&L,8
+Arcadia Infotech,FY27Q1,standalone,ebitda,218.5,INR crore,arcadia_infotech_factpack.xlsx,P&L,8
+Arcadia Infotech,FY27Q2,standalone,ebitda,249.9,INR crore,arcadia_infotech_factpack.xlsx,P&L,8
+Arcadia Infotech,FY26Q3,standalone,ebitda_margin,21.8,%,arcadia_infotech_factpack.xlsx,P&L,9
+Arcadia Infotech,FY26Q4,standalone,ebitda_margin,22.5,%,arcadia_infotech_factpack.xlsx,P&L,9
+Arcadia Infotech,FY27Q1,standalone,ebitda_margin,20.8,%,arcadia_infotech_factpack.xlsx,P&L,9
+Arcadia Infotech,FY27Q2,standalone,ebitda_margin,20.0,%,arcadia_infotech_factpack.xlsx,P&L,9
+Arcadia Infotech,FY26Q3,standalone,pat,145.8,INR crore,arcadia_infotech_factpack.xlsx,P&L,10
+Arcadia Infotech,FY26Q4,standalone,pat,179.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,10
+Arcadia Infotech,FY27Q1,standalone,pat,148.6,INR crore,arcadia_infotech_factpack.xlsx,P&L,10
+Arcadia Infotech,FY27Q2,standalone,pat,169.9,INR crore,arcadia_infotech_factpack.xlsx,P&L,10
+Arcadia Infotech,FY26Q3,standalone,headcount,9450,employees,arcadia_infotech_factpack.xlsx,KPIs,6
+Arcadia Infotech,FY26Q4,standalone,headcount,9563,employees,arcadia_infotech_factpack.xlsx,KPIs,6
+Arcadia Infotech,FY27Q1,standalone,headcount,9676,employees,arcadia_infotech_factpack.xlsx,KPIs,6
+Arcadia Infotech,FY27Q2,standalone,headcount,9790,employees,arcadia_infotech_factpack.xlsx,KPIs,6
+Arcadia Infotech,FY26Q3,standalone,attrition,15.7,%,arcadia_infotech_factpack.xlsx,KPIs,7
+Arcadia Infotech,FY26Q4,standalone,attrition,15.4,%,arcadia_infotech_factpack.xlsx,KPIs,7
+Arcadia Infotech,FY27Q1,standalone,attrition,15.1,%,arcadia_infotech_factpack.xlsx,KPIs,7
+Arcadia Infotech,FY27Q2,standalone,attrition,14.8,%,arcadia_infotech_factpack.xlsx,KPIs,7
+Arcadia Infotech,FY26Q3,standalone,deal_wins,280.3,INR crore,arcadia_infotech_factpack.xlsx,Segments,4
+Arcadia Infotech,FY26Q4,standalone,deal_wins,334.5,INR crore,arcadia_infotech_factpack.xlsx,Segments,4
+Arcadia Infotech,FY27Q1,standalone,deal_wins,299.4,INR crore,arcadia_infotech_factpack.xlsx,Segments,4
+Arcadia Infotech,FY27Q2,standalone,deal_wins,356.1,INR crore,arcadia_infotech_factpack.xlsx,Segments,4
+Arcadia Infotech,FY26Q3,standalone,utilisation,81.1,%,arcadia_infotech_factpack.xlsx,KPIs,8
+Arcadia Infotech,FY26Q4,standalone,utilisation,80.6,%,arcadia_infotech_factpack.xlsx,KPIs,8
+Arcadia Infotech,FY27Q1,standalone,utilisation,80.1,%,arcadia_infotech_factpack.xlsx,KPIs,8
+Arcadia Infotech,FY27Q2,standalone,utilisation,79.6,%,arcadia_infotech_factpack.xlsx,KPIs,8
+Deccan Cement,FY26Q3,consolidated,revenue,1760.0,INR crore,deccan_cement_factpack.xlsx,P&L,3
+Deccan Cement,FY26Q4,consolidated,revenue,2100.0,INR crore,deccan_cement_factpack.xlsx,P&L,3
+Deccan Cement,FY27Q1,consolidated,revenue,2012.0,INR crore,deccan_cement_factpack.xlsx,P&L,3
+Deccan Cement,FY27Q2,consolidated,revenue,2184.0,INR crore,deccan_cement_factpack.xlsx,P&L,3
+Deccan Cement,FY26Q3,consolidated,ebitda,278.1,INR crore,deccan_cement_factpack.xlsx,P&L,4
+Deccan Cement,FY26Q4,consolidated,ebitda,344.4,INR crore,deccan_cement_factpack.xlsx,P&L,4
+Deccan Cement,FY27Q1,consolidated,ebitda,356.1,INR crore,deccan_cement_factpack.xlsx,P&L,4
+Deccan Cement,FY27Q2,consolidated,ebitda,371.3,INR crore,deccan_cement_factpack.xlsx,P&L,4
+Deccan Cement,FY26Q3,consolidated,ebitda_margin,15.8,%,deccan_cement_factpack.xlsx,P&L,5
+Deccan Cement,FY26Q4,consolidated,ebitda_margin,16.4,%,deccan_cement_factpack.xlsx,P&L,5
+Deccan Cement,FY27Q1,consolidated,ebitda_margin,17.7,%,deccan_cement_factpack.xlsx,P&L,5
+Deccan Cement,FY27Q2,consolidated,ebitda_margin,17.0,%,deccan_cement_factpack.xlsx,P&L,5
+Deccan Cement,FY26Q3,consolidated,pat,136.3,INR crore,deccan_cement_factpack.xlsx,P&L,6
+Deccan Cement,FY26Q4,consolidated,pat,168.8,INR crore,deccan_cement_factpack.xlsx,P&L,6
+Deccan Cement,FY27Q1,consolidated,pat,174.5,INR crore,deccan_cement_factpack.xlsx,P&L,6
+Deccan Cement,FY27Q2,consolidated,pat,181.9,INR crore,deccan_cement_factpack.xlsx,P&L,6
+Deccan Cement,FY26Q3,consolidated,cement_volume,0.57,million tonnes,deccan_cement_factpack.xlsx,Segments,3
+Deccan Cement,FY26Q4,consolidated,cement_volume,0.67,million tonnes,deccan_cement_factpack.xlsx,Segments,3
+Deccan Cement,FY27Q1,consolidated,cement_volume,0.64,million tonnes,deccan_cement_factpack.xlsx,Segments,3
+Deccan Cement,FY27Q2,consolidated,cement_volume,0.69,million tonnes,deccan_cement_factpack.xlsx,Segments,3
+Deccan Cement,FY26Q3,consolidated,realisation_per_tonne,310000.0,INR/tonne,deccan_cement_factpack.xlsx,Segments,4
+Deccan Cement,FY26Q4,consolidated,realisation_per_tonne,312500.0,INR/tonne,deccan_cement_factpack.xlsx,Segments,4
+Deccan Cement,FY27Q1,consolidated,realisation_per_tonne,315000.0,INR/tonne,deccan_cement_factpack.xlsx,Segments,4
+Deccan Cement,FY27Q2,consolidated,realisation_per_tonne,317500.0,INR/tonne,deccan_cement_factpack.xlsx,Segments,4
+Deccan Cement,FY26Q3,consolidated,fuel_cost_per_tonne,1020,INR/tonne,deccan_cement_factpack.xlsx,Segments,5
+Deccan Cement,FY26Q4,consolidated,fuel_cost_per_tonne,1065,INR/tonne,deccan_cement_factpack.xlsx,Segments,5
+Deccan Cement,FY27Q1,consolidated,fuel_cost_per_tonne,1110,INR/tonne,deccan_cement_factpack.xlsx,Segments,5
+Deccan Cement,FY27Q2,consolidated,fuel_cost_per_tonne,1095,INR/tonne,deccan_cement_factpack.xlsx,Segments,5
+Deccan Cement,FY26Q3,consolidated,capacity_utilisation,72,%,deccan_cement_factpack.xlsx,Segments,6
+Deccan Cement,FY26Q4,consolidated,capacity_utilisation,74,%,deccan_cement_factpack.xlsx,Segments,6
+Deccan Cement,FY27Q1,consolidated,capacity_utilisation,76,%,deccan_cement_factpack.xlsx,Segments,6
+Deccan Cement,FY27Q2,consolidated,capacity_utilisation,78,%,deccan_cement_factpack.xlsx,Segments,6
+Deccan Cement,FY26Q3,standalone,revenue,1548.8,INR crore,deccan_cement_factpack.xlsx,P&L,7
+Deccan Cement,FY26Q4,standalone,revenue,1848.0,INR crore,deccan_cement_factpack.xlsx,P&L,7
+Deccan Cement,FY27Q1,standalone,revenue,1770.6,INR crore,deccan_cement_factpack.xlsx,P&L,7
+Deccan Cement,FY27Q2,standalone,revenue,1921.9,INR crore,deccan_cement_factpack.xlsx,P&L,7
+Deccan Cement,FY26Q3,standalone,ebitda,250.9,INR crore,deccan_cement_factpack.xlsx,P&L,8
+Deccan Cement,FY26Q4,standalone,ebitda,310.5,INR crore,deccan_cement_factpack.xlsx,P&L,8
+Deccan Cement,FY27Q1,standalone,ebitda,320.5,INR crore,deccan_cement_factpack.xlsx,P&L,8
+Deccan Cement,FY27Q2,standalone,ebitda,334.4,INR crore,deccan_cement_factpack.xlsx,P&L,8
+Deccan Cement,FY26Q3,standalone,ebitda_margin,16.2,%,deccan_cement_factpack.xlsx,P&L,9
+Deccan Cement,FY26Q4,standalone,ebitda_margin,16.8,%,deccan_cement_factpack.xlsx,P&L,9
+Deccan Cement,FY27Q1,standalone,ebitda_margin,18.1,%,deccan_cement_factpack.xlsx,P&L,9
+Deccan Cement,FY27Q2,standalone,ebitda_margin,17.4,%,deccan_cement_factpack.xlsx,P&L,9
+Deccan Cement,FY26Q3,standalone,pat,122.9,INR crore,deccan_cement_factpack.xlsx,P&L,10
+Deccan Cement,FY26Q4,standalone,pat,152.1,INR crore,deccan_cement_factpack.xlsx,P&L,10
+Deccan Cement,FY27Q1,standalone,pat,157.0,INR crore,deccan_cement_factpack.xlsx,P&L,10
+Deccan Cement,FY27Q2,standalone,pat,163.9,INR crore,deccan_cement_factpack.xlsx,P&L,10
+Deccan Cement,FY26Q3,standalone,cement_volume,0.47,million tonnes,deccan_cement_factpack.xlsx,Segments,7
+Deccan Cement,FY26Q4,standalone,cement_volume,0.56,million tonnes,deccan_cement_factpack.xlsx,Segments,7
+Deccan Cement,FY27Q1,standalone,cement_volume,0.53,million tonnes,deccan_cement_factpack.xlsx,Segments,7
+Deccan Cement,FY27Q2,standalone,cement_volume,0.57,million tonnes,deccan_cement_factpack.xlsx,Segments,7
+Deccan Cement,FY26Q3,standalone,realisation_per_tonne,329787.0,INR/tonne,deccan_cement_factpack.xlsx,Segments,8
+Deccan Cement,FY26Q4,standalone,realisation_per_tonne,332447.0,INR/tonne,deccan_cement_factpack.xlsx,Segments,8
+Deccan Cement,FY27Q1,standalone,realisation_per_tonne,335106.0,INR/tonne,deccan_cement_factpack.xlsx,Segments,8
+Deccan Cement,FY27Q2,standalone,realisation_per_tonne,337766.0,INR/tonne,deccan_cement_factpack.xlsx,Segments,8
+Deccan Cement,FY26Q3,standalone,fuel_cost_per_tonne,1020,INR/tonne,deccan_cement_factpack.xlsx,Segments,9
+Deccan Cement,FY26Q4,standalone,fuel_cost_per_tonne,1065,INR/tonne,deccan_cement_factpack.xlsx,Segments,9
+Deccan Cement,FY27Q1,standalone,fuel_cost_per_tonne,1110,INR/tonne,deccan_cement_factpack.xlsx,Segments,9
+Deccan Cement,FY27Q2,standalone,fuel_cost_per_tonne,1095,INR/tonne,deccan_cement_factpack.xlsx,Segments,9
+Deccan Cement,FY26Q3,standalone,capacity_utilisation,72,%,deccan_cement_factpack.xlsx,Segments,10
+Deccan Cement,FY26Q4,standalone,capacity_utilisation,74,%,deccan_cement_factpack.xlsx,Segments,10
+Deccan Cement,FY27Q1,standalone,capacity_utilisation,76,%,deccan_cement_factpack.xlsx,Segments,10
+Deccan Cement,FY27Q2,standalone,capacity_utilisation,78,%,deccan_cement_factpack.xlsx,Segments,10
+Kaveri Digital,FY26Q3,consolidated,revenue,761.2,INR crore,kaveri_digital_factpack.xlsx,P&L,3
+Kaveri Digital,FY26Q4,consolidated,revenue,908.2,INR crore,kaveri_digital_factpack.xlsx,P&L,3
+Kaveri Digital,FY27Q1,consolidated,revenue,813.1,INR crore,kaveri_digital_factpack.xlsx,P&L,3
+Kaveri Digital,FY27Q2,consolidated,revenue,980,INR crore,kaveri_digital_factpack.xlsx,P&L,3
+Kaveri Digital,FY26Q3,consolidated,ebitda,171.3,INR crore,kaveri_digital_factpack.xlsx,P&L,4
+Kaveri Digital,FY26Q4,consolidated,ebitda,200.7,INR crore,kaveri_digital_factpack.xlsx,P&L,4
+Kaveri Digital,FY27Q1,consolidated,ebitda,181.3,INR crore,kaveri_digital_factpack.xlsx,P&L,4
+Kaveri Digital,FY27Q2,consolidated,ebitda,213.6,INR crore,kaveri_digital_factpack.xlsx,P&L,4
+Kaveri Digital,FY26Q3,consolidated,ebitda_margin,22.5,%,kaveri_digital_factpack.xlsx,P&L,5
+Kaveri Digital,FY26Q4,consolidated,ebitda_margin,22.1,%,kaveri_digital_factpack.xlsx,P&L,5
+Kaveri Digital,FY27Q1,consolidated,ebitda_margin,22.3,%,kaveri_digital_factpack.xlsx,P&L,5
+Kaveri Digital,FY27Q2,consolidated,ebitda_margin,21.8,%,kaveri_digital_factpack.xlsx,P&L,5
+Kaveri Digital,FY26Q3,consolidated,pat,116.5,INR crore,kaveri_digital_factpack.xlsx,P&L,6
+Kaveri Digital,FY26Q4,consolidated,pat,136.5,INR crore,kaveri_digital_factpack.xlsx,P&L,6
+Kaveri Digital,FY27Q1,consolidated,pat,123.3,INR crore,kaveri_digital_factpack.xlsx,P&L,6
+Kaveri Digital,FY27Q2,consolidated,pat,145.3,INR crore,kaveri_digital_factpack.xlsx,P&L,6
+Kaveri Digital,FY26Q3,consolidated,headcount,12300,employees,kaveri_digital_factpack.xlsx,KPIs,3
+Kaveri Digital,FY26Q4,consolidated,headcount,12447,employees,kaveri_digital_factpack.xlsx,KPIs,3
+Kaveri Digital,FY27Q1,consolidated,headcount,12595,employees,kaveri_digital_factpack.xlsx,KPIs,3
+Kaveri Digital,FY27Q2,consolidated,headcount,12742,employees,kaveri_digital_factpack.xlsx,KPIs,3
+Kaveri Digital,FY26Q3,consolidated,attrition,16.7,%,kaveri_digital_factpack.xlsx,KPIs,4
+Kaveri Digital,FY26Q4,consolidated,attrition,16.4,%,kaveri_digital_factpack.xlsx,KPIs,4
+Kaveri Digital,FY27Q1,consolidated,attrition,16.1,%,kaveri_digital_factpack.xlsx,KPIs,4
+Kaveri Digital,FY27Q2,consolidated,attrition,15.8,%,kaveri_digital_factpack.xlsx,KPIs,4
+Kaveri Digital,FY26Q3,consolidated,deal_wins,239.8,INR crore,kaveri_digital_factpack.xlsx,Segments,3
+Kaveri Digital,FY26Q4,consolidated,deal_wins,286.1,INR crore,kaveri_digital_factpack.xlsx,Segments,3
+Kaveri Digital,FY27Q1,consolidated,deal_wins,256.1,INR crore,kaveri_digital_factpack.xlsx,Segments,3
+Kaveri Digital,FY27Q2,consolidated,deal_wins,308.7,INR crore,kaveri_digital_factpack.xlsx,Segments,3
+Kaveri Digital,FY26Q3,consolidated,utilisation,82.5,%,kaveri_digital_factpack.xlsx,KPIs,5
+Kaveri Digital,FY26Q4,consolidated,utilisation,82.0,%,kaveri_digital_factpack.xlsx,KPIs,5
+Kaveri Digital,FY27Q1,consolidated,utilisation,81.5,%,kaveri_digital_factpack.xlsx,KPIs,5
+Kaveri Digital,FY27Q2,consolidated,utilisation,81.0,%,kaveri_digital_factpack.xlsx,KPIs,5
+Kaveri Digital,FY26Q3,standalone,revenue,669.8,INR crore,kaveri_digital_factpack.xlsx,P&L,7
+Kaveri Digital,FY26Q4,standalone,revenue,799.2,INR crore,kaveri_digital_factpack.xlsx,P&L,7
+Kaveri Digital,FY27Q1,standalone,revenue,715.5,INR crore,kaveri_digital_factpack.xlsx,P&L,7
+Kaveri Digital,FY27Q2,standalone,revenue,862.4,INR crore,kaveri_digital_factpack.xlsx,P&L,7
+Kaveri Digital,FY26Q3,standalone,ebitda,153.4,INR crore,kaveri_digital_factpack.xlsx,P&L,8
+Kaveri Digital,FY26Q4,standalone,ebitda,179.8,INR crore,kaveri_digital_factpack.xlsx,P&L,8
+Kaveri Digital,FY27Q1,standalone,ebitda,162.4,INR crore,kaveri_digital_factpack.xlsx,P&L,8
+Kaveri Digital,FY27Q2,standalone,ebitda,191.5,INR crore,kaveri_digital_factpack.xlsx,P&L,8
+Kaveri Digital,FY26Q3,standalone,ebitda_margin,22.9,%,kaveri_digital_factpack.xlsx,P&L,9
+Kaveri Digital,FY26Q4,standalone,ebitda_margin,22.5,%,kaveri_digital_factpack.xlsx,P&L,9
+Kaveri Digital,FY27Q1,standalone,ebitda_margin,22.7,%,kaveri_digital_factpack.xlsx,P&L,9
+Kaveri Digital,FY27Q2,standalone,ebitda_margin,22.2,%,kaveri_digital_factpack.xlsx,P&L,9
+Kaveri Digital,FY26Q3,standalone,pat,104.3,INR crore,kaveri_digital_factpack.xlsx,P&L,10
+Kaveri Digital,FY26Q4,standalone,pat,122.3,INR crore,kaveri_digital_factpack.xlsx,P&L,10
+Kaveri Digital,FY27Q1,standalone,pat,110.4,INR crore,kaveri_digital_factpack.xlsx,P&L,10
+Kaveri Digital,FY27Q2,standalone,pat,130.2,INR crore,kaveri_digital_factpack.xlsx,P&L,10
+Kaveri Digital,FY26Q3,standalone,headcount,11070,employees,kaveri_digital_factpack.xlsx,KPIs,6
+Kaveri Digital,FY26Q4,standalone,headcount,11202,employees,kaveri_digital_factpack.xlsx,KPIs,6
+Kaveri Digital,FY27Q1,standalone,headcount,11335,employees,kaveri_digital_factpack.xlsx,KPIs,6
+Kaveri Digital,FY27Q2,standalone,headcount,11468,employees,kaveri_digital_factpack.xlsx,KPIs,6
+Kaveri Digital,FY26Q3,standalone,attrition,16.7,%,kaveri_digital_factpack.xlsx,KPIs,7
+Kaveri Digital,FY26Q4,standalone,attrition,16.4,%,kaveri_digital_factpack.xlsx,KPIs,7
+Kaveri Digital,FY27Q1,standalone,attrition,16.1,%,kaveri_digital_factpack.xlsx,KPIs,7
+Kaveri Digital,FY27Q2,standalone,attrition,15.8,%,kaveri_digital_factpack.xlsx,KPIs,7
+Kaveri Digital,FY26Q3,standalone,deal_wins,211.0,INR crore,kaveri_digital_factpack.xlsx,Segments,4
+Kaveri Digital,FY26Q4,standalone,deal_wins,251.8,INR crore,kaveri_digital_factpack.xlsx,Segments,4
+Kaveri Digital,FY27Q1,standalone,deal_wins,225.4,INR crore,kaveri_digital_factpack.xlsx,Segments,4
+Kaveri Digital,FY27Q2,standalone,deal_wins,271.7,INR crore,kaveri_digital_factpack.xlsx,Segments,4
+Kaveri Digital,FY26Q3,standalone,utilisation,82.5,%,kaveri_digital_factpack.xlsx,KPIs,8
+Kaveri Digital,FY26Q4,standalone,utilisation,82.0,%,kaveri_digital_factpack.xlsx,KPIs,8
+Kaveri Digital,FY27Q1,standalone,utilisation,81.5,%,kaveri_digital_factpack.xlsx,KPIs,8
+Kaveri Digital,FY27Q2,standalone,utilisation,81.0,%,kaveri_digital_factpack.xlsx,KPIs,8
+Nimbus Software,FY26Q3,consolidated,revenue,955.1,INR crore,nimbus_software_factpack.xlsx,P&L,3
+Nimbus Software,FY26Q4,consolidated,revenue,1139.6,INR crore,nimbus_software_factpack.xlsx,P&L,3
+Nimbus Software,FY27Q1,consolidated,revenue,1020.3,INR crore,nimbus_software_factpack.xlsx,P&L,3
+Nimbus Software,FY27Q2,consolidated,revenue,1195,INR crore,nimbus_software_factpack.xlsx,P&L,3
+Nimbus Software,FY26Q3,consolidated,ebitda,211.1,INR crore,nimbus_software_factpack.xlsx,P&L,4
+Nimbus Software,FY26Q4,consolidated,ebitda,249.6,INR crore,nimbus_software_factpack.xlsx,P&L,4
+Nimbus Software,FY27Q1,consolidated,ebitda,224.5,INR crore,nimbus_software_factpack.xlsx,P&L,4
+Nimbus Software,FY27Q2,consolidated,ebitda,256.9,INR crore,nimbus_software_factpack.xlsx,P&L,4
+Nimbus Software,FY26Q3,consolidated,ebitda_margin,22.1,%,nimbus_software_factpack.xlsx,P&L,5
+Nimbus Software,FY26Q4,consolidated,ebitda_margin,21.9,%,nimbus_software_factpack.xlsx,P&L,5
+Nimbus Software,FY27Q1,consolidated,ebitda_margin,22.0,%,nimbus_software_factpack.xlsx,P&L,5
+Nimbus Software,FY27Q2,consolidated,ebitda_margin,21.5,%,nimbus_software_factpack.xlsx,P&L,5
+Nimbus Software,FY26Q3,consolidated,pat,143.5,INR crore,nimbus_software_factpack.xlsx,P&L,6
+Nimbus Software,FY26Q4,consolidated,pat,169.7,INR crore,nimbus_software_factpack.xlsx,P&L,6
+Nimbus Software,FY27Q1,consolidated,pat,152.6,INR crore,nimbus_software_factpack.xlsx,P&L,6
+Nimbus Software,FY27Q2,consolidated,pat,174.7,INR crore,nimbus_software_factpack.xlsx,P&L,6
+Nimbus Software,FY26Q3,consolidated,headcount,11400,employees,nimbus_software_factpack.xlsx,KPIs,3
+Nimbus Software,FY26Q4,consolidated,headcount,11536,employees,nimbus_software_factpack.xlsx,KPIs,3
+Nimbus Software,FY27Q1,consolidated,headcount,11673,employees,nimbus_software_factpack.xlsx,KPIs,3
+Nimbus Software,FY27Q2,consolidated,headcount,11810,employees,nimbus_software_factpack.xlsx,KPIs,3
+Nimbus Software,FY26Q3,consolidated,attrition,16.2,%,nimbus_software_factpack.xlsx,KPIs,4
+Nimbus Software,FY26Q4,consolidated,attrition,15.9,%,nimbus_software_factpack.xlsx,KPIs,4
+Nimbus Software,FY27Q1,consolidated,attrition,15.6,%,nimbus_software_factpack.xlsx,KPIs,4
+Nimbus Software,FY27Q2,consolidated,attrition,15.3,%,nimbus_software_factpack.xlsx,KPIs,4
+Nimbus Software,FY26Q3,consolidated,deal_wins,286.5,INR crore,nimbus_software_factpack.xlsx,Segments,3
+Nimbus Software,FY26Q4,consolidated,deal_wins,341.9,INR crore,nimbus_software_factpack.xlsx,Segments,3
+Nimbus Software,FY27Q1,consolidated,deal_wins,306.1,INR crore,nimbus_software_factpack.xlsx,Segments,3
+Nimbus Software,FY27Q2,consolidated,deal_wins,358.5,INR crore,nimbus_software_factpack.xlsx,Segments,3
+Nimbus Software,FY26Q3,consolidated,utilisation,81.8,%,nimbus_software_factpack.xlsx,KPIs,5
+Nimbus Software,FY26Q4,consolidated,utilisation,81.3,%,nimbus_software_factpack.xlsx,KPIs,5
+Nimbus Software,FY27Q1,consolidated,utilisation,80.8,%,nimbus_software_factpack.xlsx,KPIs,5
+Nimbus Software,FY27Q2,consolidated,utilisation,80.3,%,nimbus_software_factpack.xlsx,KPIs,5
+Nimbus Software,FY26Q3,standalone,revenue,840.5,INR crore,nimbus_software_factpack.xlsx,P&L,7
+Nimbus Software,FY26Q4,standalone,revenue,1002.9,INR crore,nimbus_software_factpack.xlsx,P&L,7
+Nimbus Software,FY27Q1,standalone,revenue,897.8,INR crore,nimbus_software_factpack.xlsx,P&L,7
+Nimbus Software,FY27Q2,standalone,revenue,1051.6,INR crore,nimbus_software_factpack.xlsx,P&L,7
+Nimbus Software,FY26Q3,standalone,ebitda,189.1,INR crore,nimbus_software_factpack.xlsx,P&L,8
+Nimbus Software,FY26Q4,standalone,ebitda,223.6,INR crore,nimbus_software_factpack.xlsx,P&L,8
+Nimbus Software,FY27Q1,standalone,ebitda,201.1,INR crore,nimbus_software_factpack.xlsx,P&L,8
+Nimbus Software,FY27Q2,standalone,ebitda,230.3,INR crore,nimbus_software_factpack.xlsx,P&L,8
+Nimbus Software,FY26Q3,standalone,ebitda_margin,22.5,%,nimbus_software_factpack.xlsx,P&L,9
+Nimbus Software,FY26Q4,standalone,ebitda_margin,22.3,%,nimbus_software_factpack.xlsx,P&L,9
+Nimbus Software,FY27Q1,standalone,ebitda_margin,22.4,%,nimbus_software_factpack.xlsx,P&L,9
+Nimbus Software,FY27Q2,standalone,ebitda_margin,21.9,%,nimbus_software_factpack.xlsx,P&L,9
+Nimbus Software,FY26Q3,standalone,pat,128.6,INR crore,nimbus_software_factpack.xlsx,P&L,10
+Nimbus Software,FY26Q4,standalone,pat,152.1,INR crore,nimbus_software_factpack.xlsx,P&L,10
+Nimbus Software,FY27Q1,standalone,pat,136.8,INR crore,nimbus_software_factpack.xlsx,P&L,10
+Nimbus Software,FY27Q2,standalone,pat,156.6,INR crore,nimbus_software_factpack.xlsx,P&L,10
+Nimbus Software,FY26Q3,standalone,headcount,10260,employees,nimbus_software_factpack.xlsx,KPIs,6
+Nimbus Software,FY26Q4,standalone,headcount,10383,employees,nimbus_software_factpack.xlsx,KPIs,6
+Nimbus Software,FY27Q1,standalone,headcount,10506,employees,nimbus_software_factpack.xlsx,KPIs,6
+Nimbus Software,FY27Q2,standalone,headcount,10629,employees,nimbus_software_factpack.xlsx,KPIs,6
+Nimbus Software,FY26Q3,standalone,attrition,16.2,%,nimbus_software_factpack.xlsx,KPIs,7
+Nimbus Software,FY26Q4,standalone,attrition,15.9,%,nimbus_software_factpack.xlsx,KPIs,7
+Nimbus Software,FY27Q1,standalone,attrition,15.6,%,nimbus_software_factpack.xlsx,KPIs,7
+Nimbus Software,FY27Q2,standalone,attrition,15.3,%,nimbus_software_factpack.xlsx,KPIs,7
+Nimbus Software,FY26Q3,standalone,deal_wins,252.2,INR crore,nimbus_software_factpack.xlsx,Segments,4
+Nimbus Software,FY26Q4,standalone,deal_wins,300.9,INR crore,nimbus_software_factpack.xlsx,Segments,4
+Nimbus Software,FY27Q1,standalone,deal_wins,269.3,INR crore,nimbus_software_factpack.xlsx,Segments,4
+Nimbus Software,FY27Q2,standalone,deal_wins,315.5,INR crore,nimbus_software_factpack.xlsx,Segments,4
+Nimbus Software,FY26Q3,standalone,utilisation,81.8,%,nimbus_software_factpack.xlsx,KPIs,8
+Nimbus Software,FY26Q4,standalone,utilisation,81.3,%,nimbus_software_factpack.xlsx,KPIs,8
+Nimbus Software,FY27Q1,standalone,utilisation,80.8,%,nimbus_software_factpack.xlsx,KPIs,8
+Nimbus Software,FY27Q2,standalone,utilisation,80.3,%,nimbus_software_factpack.xlsx,KPIs,8
+Sahyadri Cements,FY26Q3,consolidated,revenue,1589.6,INR crore,sahyadri_cements_factpack.xlsx,P&L,3
+Sahyadri Cements,FY26Q4,consolidated,revenue,1896.6,INR crore,sahyadri_cements_factpack.xlsx,P&L,3
+Sahyadri Cements,FY27Q1,consolidated,revenue,1698.0,INR crore,sahyadri_cements_factpack.xlsx,P&L,3
+Sahyadri Cements,FY27Q2,consolidated,revenue,1940,INR crore,sahyadri_cements_factpack.xlsx,P&L,3
+Sahyadri Cements,FY26Q3,consolidated,ebitda,263.1,INR crore,sahyadri_cements_factpack.xlsx,P&L,4
+Sahyadri Cements,FY26Q4,consolidated,ebitda,317.7,INR crore,sahyadri_cements_factpack.xlsx,P&L,4
+Sahyadri Cements,FY27Q1,consolidated,ebitda,292.0,INR crore,sahyadri_cements_factpack.xlsx,P&L,4
+Sahyadri Cements,FY27Q2,consolidated,ebitda,327.9,INR crore,sahyadri_cements_factpack.xlsx,P&L,4
+Sahyadri Cements,FY26Q3,consolidated,ebitda_margin,16.6,%,sahyadri_cements_factpack.xlsx,P&L,5
+Sahyadri Cements,FY26Q4,consolidated,ebitda_margin,16.8,%,sahyadri_cements_factpack.xlsx,P&L,5
+Sahyadri Cements,FY27Q1,consolidated,ebitda_margin,17.2,%,sahyadri_cements_factpack.xlsx,P&L,5
+Sahyadri Cements,FY27Q2,consolidated,ebitda_margin,16.9,%,sahyadri_cements_factpack.xlsx,P&L,5
+Sahyadri Cements,FY26Q3,consolidated,pat,128.9,INR crore,sahyadri_cements_factpack.xlsx,P&L,6
+Sahyadri Cements,FY26Q4,consolidated,pat,155.7,INR crore,sahyadri_cements_factpack.xlsx,P&L,6
+Sahyadri Cements,FY27Q1,consolidated,pat,143.1,INR crore,sahyadri_cements_factpack.xlsx,P&L,6
+Sahyadri Cements,FY27Q2,consolidated,pat,160.7,INR crore,sahyadri_cements_factpack.xlsx,P&L,6
+Sahyadri Cements,FY26Q3,consolidated,cement_volume,0.51,million tonnes,sahyadri_cements_factpack.xlsx,Segments,3
+Sahyadri Cements,FY26Q4,consolidated,cement_volume,0.6,million tonnes,sahyadri_cements_factpack.xlsx,Segments,3
+Sahyadri Cements,FY27Q1,consolidated,cement_volume,0.53,million tonnes,sahyadri_cements_factpack.xlsx,Segments,3
+Sahyadri Cements,FY27Q2,consolidated,cement_volume,0.61,million tonnes,sahyadri_cements_factpack.xlsx,Segments,3
+Sahyadri Cements,FY26Q3,consolidated,realisation_per_tonne,313000.0,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,4
+Sahyadri Cements,FY26Q4,consolidated,realisation_per_tonne,315500.0,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,4
+Sahyadri Cements,FY27Q1,consolidated,realisation_per_tonne,318000.0,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,4
+Sahyadri Cements,FY27Q2,consolidated,realisation_per_tonne,320500.0,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,4
+Sahyadri Cements,FY26Q3,consolidated,fuel_cost_per_tonne,1040,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,5
+Sahyadri Cements,FY26Q4,consolidated,fuel_cost_per_tonne,1085,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,5
+Sahyadri Cements,FY27Q1,consolidated,fuel_cost_per_tonne,1130,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,5
+Sahyadri Cements,FY27Q2,consolidated,fuel_cost_per_tonne,1175,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,5
+Sahyadri Cements,FY26Q3,consolidated,capacity_utilisation,75,%,sahyadri_cements_factpack.xlsx,Segments,6
+Sahyadri Cements,FY26Q4,consolidated,capacity_utilisation,77,%,sahyadri_cements_factpack.xlsx,Segments,6
+Sahyadri Cements,FY27Q1,consolidated,capacity_utilisation,79,%,sahyadri_cements_factpack.xlsx,Segments,6
+Sahyadri Cements,FY27Q2,consolidated,capacity_utilisation,81,%,sahyadri_cements_factpack.xlsx,Segments,6
+Sahyadri Cements,FY26Q3,standalone,revenue,1398.8,INR crore,sahyadri_cements_factpack.xlsx,P&L,7
+Sahyadri Cements,FY26Q4,standalone,revenue,1669.1,INR crore,sahyadri_cements_factpack.xlsx,P&L,7
+Sahyadri Cements,FY27Q1,standalone,revenue,1494.2,INR crore,sahyadri_cements_factpack.xlsx,P&L,7
+Sahyadri Cements,FY27Q2,standalone,revenue,1707.2,INR crore,sahyadri_cements_factpack.xlsx,P&L,7
+Sahyadri Cements,FY26Q3,standalone,ebitda,237.1,INR crore,sahyadri_cements_factpack.xlsx,P&L,8
+Sahyadri Cements,FY26Q4,standalone,ebitda,286.2,INR crore,sahyadri_cements_factpack.xlsx,P&L,8
+Sahyadri Cements,FY27Q1,standalone,ebitda,263.0,INR crore,sahyadri_cements_factpack.xlsx,P&L,8
+Sahyadri Cements,FY27Q2,standalone,ebitda,295.3,INR crore,sahyadri_cements_factpack.xlsx,P&L,8
+Sahyadri Cements,FY26Q3,standalone,ebitda_margin,16.9,%,sahyadri_cements_factpack.xlsx,P&L,9
+Sahyadri Cements,FY26Q4,standalone,ebitda_margin,17.1,%,sahyadri_cements_factpack.xlsx,P&L,9
+Sahyadri Cements,FY27Q1,standalone,ebitda_margin,17.6,%,sahyadri_cements_factpack.xlsx,P&L,9
+Sahyadri Cements,FY27Q2,standalone,ebitda_margin,17.3,%,sahyadri_cements_factpack.xlsx,P&L,9
+Sahyadri Cements,FY26Q3,standalone,pat,116.2,INR crore,sahyadri_cements_factpack.xlsx,P&L,10
+Sahyadri Cements,FY26Q4,standalone,pat,140.3,INR crore,sahyadri_cements_factpack.xlsx,P&L,10
+Sahyadri Cements,FY27Q1,standalone,pat,128.9,INR crore,sahyadri_cements_factpack.xlsx,P&L,10
+Sahyadri Cements,FY27Q2,standalone,pat,144.7,INR crore,sahyadri_cements_factpack.xlsx,P&L,10
+Sahyadri Cements,FY26Q3,standalone,cement_volume,0.42,million tonnes,sahyadri_cements_factpack.xlsx,Segments,7
+Sahyadri Cements,FY26Q4,standalone,cement_volume,0.5,million tonnes,sahyadri_cements_factpack.xlsx,Segments,7
+Sahyadri Cements,FY27Q1,standalone,cement_volume,0.44,million tonnes,sahyadri_cements_factpack.xlsx,Segments,7
+Sahyadri Cements,FY27Q2,standalone,cement_volume,0.5,million tonnes,sahyadri_cements_factpack.xlsx,Segments,7
+Sahyadri Cements,FY26Q3,standalone,realisation_per_tonne,332979.0,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,8
+Sahyadri Cements,FY26Q4,standalone,realisation_per_tonne,335638.0,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,8
+Sahyadri Cements,FY27Q1,standalone,realisation_per_tonne,338298.0,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,8
+Sahyadri Cements,FY27Q2,standalone,realisation_per_tonne,340957.0,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,8
+Sahyadri Cements,FY26Q3,standalone,fuel_cost_per_tonne,1040,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,9
+Sahyadri Cements,FY26Q4,standalone,fuel_cost_per_tonne,1085,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,9
+Sahyadri Cements,FY27Q1,standalone,fuel_cost_per_tonne,1130,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,9
+Sahyadri Cements,FY27Q2,standalone,fuel_cost_per_tonne,1175,INR/tonne,sahyadri_cements_factpack.xlsx,Segments,9
+Sahyadri Cements,FY26Q3,standalone,capacity_utilisation,75,%,sahyadri_cements_factpack.xlsx,Segments,10
+Sahyadri Cements,FY26Q4,standalone,capacity_utilisation,77,%,sahyadri_cements_factpack.xlsx,Segments,10
+Sahyadri Cements,FY27Q1,standalone,capacity_utilisation,79,%,sahyadri_cements_factpack.xlsx,Segments,10
+Sahyadri Cements,FY27Q2,standalone,capacity_utilisation,81,%,sahyadri_cements_factpack.xlsx,Segments,10
+Vindhya Building Materials,FY26Q3,consolidated,revenue,1389.3,INR crore,vindhya_building_materials_factpack.xlsx,P&L,3
+Vindhya Building Materials,FY26Q4,consolidated,revenue,1657.6,INR crore,vindhya_building_materials_factpack.xlsx,P&L,3
+Vindhya Building Materials,FY27Q1,consolidated,revenue,1484.0,INR crore,vindhya_building_materials_factpack.xlsx,P&L,3
+Vindhya Building Materials,FY27Q2,consolidated,revenue,1675,INR crore,vindhya_building_materials_factpack.xlsx,P&L,3
+Vindhya Building Materials,FY26Q3,consolidated,ebitda,234.8,INR crore,vindhya_building_materials_factpack.xlsx,P&L,4
+Vindhya Building Materials,FY26Q4,consolidated,ebitda,281.8,INR crore,vindhya_building_materials_factpack.xlsx,P&L,4
+Vindhya Building Materials,FY27Q1,consolidated,ebitda,258.2,INR crore,vindhya_building_materials_factpack.xlsx,P&L,4
+Vindhya Building Materials,FY27Q2,consolidated,ebitda,286.4,INR crore,vindhya_building_materials_factpack.xlsx,P&L,4
+Vindhya Building Materials,FY26Q3,consolidated,ebitda_margin,16.9,%,vindhya_building_materials_factpack.xlsx,P&L,5
+Vindhya Building Materials,FY26Q4,consolidated,ebitda_margin,17.0,%,vindhya_building_materials_factpack.xlsx,P&L,5
+Vindhya Building Materials,FY27Q1,consolidated,ebitda_margin,17.4,%,vindhya_building_materials_factpack.xlsx,P&L,5
+Vindhya Building Materials,FY27Q2,consolidated,ebitda_margin,17.1,%,vindhya_building_materials_factpack.xlsx,P&L,5
+Vindhya Building Materials,FY26Q3,consolidated,pat,115.0,INR crore,vindhya_building_materials_factpack.xlsx,P&L,6
+Vindhya Building Materials,FY26Q4,consolidated,pat,138.1,INR crore,vindhya_building_materials_factpack.xlsx,P&L,6
+Vindhya Building Materials,FY27Q1,consolidated,pat,126.5,INR crore,vindhya_building_materials_factpack.xlsx,P&L,6
+Vindhya Building Materials,FY27Q2,consolidated,pat,140.3,INR crore,vindhya_building_materials_factpack.xlsx,P&L,6
+Vindhya Building Materials,FY26Q3,consolidated,cement_volume,0.44,million tonnes,vindhya_building_materials_factpack.xlsx,Segments,3
+Vindhya Building Materials,FY26Q4,consolidated,cement_volume,0.52,million tonnes,vindhya_building_materials_factpack.xlsx,Segments,3
+Vindhya Building Materials,FY27Q1,consolidated,cement_volume,0.46,million tonnes,vindhya_building_materials_factpack.xlsx,Segments,3
+Vindhya Building Materials,FY27Q2,consolidated,cement_volume,0.52,million tonnes,vindhya_building_materials_factpack.xlsx,Segments,3
+Vindhya Building Materials,FY26Q3,consolidated,realisation_per_tonne,316000.0,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,4
+Vindhya Building Materials,FY26Q4,consolidated,realisation_per_tonne,318500.0,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,4
+Vindhya Building Materials,FY27Q1,consolidated,realisation_per_tonne,321000.0,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,4
+Vindhya Building Materials,FY27Q2,consolidated,realisation_per_tonne,323500.0,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,4
+Vindhya Building Materials,FY26Q3,consolidated,fuel_cost_per_tonne,1060,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,5
+Vindhya Building Materials,FY26Q4,consolidated,fuel_cost_per_tonne,1105,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,5
+Vindhya Building Materials,FY27Q1,consolidated,fuel_cost_per_tonne,1150,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,5
+Vindhya Building Materials,FY27Q2,consolidated,fuel_cost_per_tonne,1195,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,5
+Vindhya Building Materials,FY26Q3,consolidated,capacity_utilisation,78,%,vindhya_building_materials_factpack.xlsx,Segments,6
+Vindhya Building Materials,FY26Q4,consolidated,capacity_utilisation,80,%,vindhya_building_materials_factpack.xlsx,Segments,6
+Vindhya Building Materials,FY27Q1,consolidated,capacity_utilisation,82,%,vindhya_building_materials_factpack.xlsx,Segments,6
+Vindhya Building Materials,FY27Q2,consolidated,capacity_utilisation,84,%,vindhya_building_materials_factpack.xlsx,Segments,6
+Vindhya Building Materials,FY26Q3,standalone,revenue,1222.5,INR crore,vindhya_building_materials_factpack.xlsx,P&L,7
+Vindhya Building Materials,FY26Q4,standalone,revenue,1458.7,INR crore,vindhya_building_materials_factpack.xlsx,P&L,7
+Vindhya Building Materials,FY27Q1,standalone,revenue,1305.9,INR crore,vindhya_building_materials_factpack.xlsx,P&L,7
+Vindhya Building Materials,FY27Q2,standalone,revenue,1474.0,INR crore,vindhya_building_materials_factpack.xlsx,P&L,7
+Vindhya Building Materials,FY26Q3,standalone,ebitda,211.5,INR crore,vindhya_building_materials_factpack.xlsx,P&L,8
+Vindhya Building Materials,FY26Q4,standalone,ebitda,253.8,INR crore,vindhya_building_materials_factpack.xlsx,P&L,8
+Vindhya Building Materials,FY27Q1,standalone,ebitda,232.5,INR crore,vindhya_building_materials_factpack.xlsx,P&L,8
+Vindhya Building Materials,FY27Q2,standalone,ebitda,257.9,INR crore,vindhya_building_materials_factpack.xlsx,P&L,8
+Vindhya Building Materials,FY26Q3,standalone,ebitda_margin,17.3,%,vindhya_building_materials_factpack.xlsx,P&L,9
+Vindhya Building Materials,FY26Q4,standalone,ebitda_margin,17.4,%,vindhya_building_materials_factpack.xlsx,P&L,9
+Vindhya Building Materials,FY27Q1,standalone,ebitda_margin,17.8,%,vindhya_building_materials_factpack.xlsx,P&L,9
+Vindhya Building Materials,FY27Q2,standalone,ebitda_margin,17.5,%,vindhya_building_materials_factpack.xlsx,P&L,9
+Vindhya Building Materials,FY26Q3,standalone,pat,103.6,INR crore,vindhya_building_materials_factpack.xlsx,P&L,10
+Vindhya Building Materials,FY26Q4,standalone,pat,124.4,INR crore,vindhya_building_materials_factpack.xlsx,P&L,10
+Vindhya Building Materials,FY27Q1,standalone,pat,113.9,INR crore,vindhya_building_materials_factpack.xlsx,P&L,10
+Vindhya Building Materials,FY27Q2,standalone,pat,126.4,INR crore,vindhya_building_materials_factpack.xlsx,P&L,10
+Vindhya Building Materials,FY26Q3,standalone,cement_volume,0.36,million tonnes,vindhya_building_materials_factpack.xlsx,Segments,7
+Vindhya Building Materials,FY26Q4,standalone,cement_volume,0.43,million tonnes,vindhya_building_materials_factpack.xlsx,Segments,7
+Vindhya Building Materials,FY27Q1,standalone,cement_volume,0.38,million tonnes,vindhya_building_materials_factpack.xlsx,Segments,7
+Vindhya Building Materials,FY27Q2,standalone,cement_volume,0.43,million tonnes,vindhya_building_materials_factpack.xlsx,Segments,7
+Vindhya Building Materials,FY26Q3,standalone,realisation_per_tonne,336170.0,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,8
+Vindhya Building Materials,FY26Q4,standalone,realisation_per_tonne,338830.0,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,8
+Vindhya Building Materials,FY27Q1,standalone,realisation_per_tonne,341489.0,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,8
+Vindhya Building Materials,FY27Q2,standalone,realisation_per_tonne,344149.0,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,8
+Vindhya Building Materials,FY26Q3,standalone,fuel_cost_per_tonne,1060,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,9
+Vindhya Building Materials,FY26Q4,standalone,fuel_cost_per_tonne,1105,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,9
+Vindhya Building Materials,FY27Q1,standalone,fuel_cost_per_tonne,1150,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,9
+Vindhya Building Materials,FY27Q2,standalone,fuel_cost_per_tonne,1195,INR/tonne,vindhya_building_materials_factpack.xlsx,Segments,9
+Vindhya Building Materials,FY26Q3,standalone,capacity_utilisation,78,%,vindhya_building_materials_factpack.xlsx,Segments,10
+Vindhya Building Materials,FY26Q4,standalone,capacity_utilisation,80,%,vindhya_building_materials_factpack.xlsx,Segments,10
+Vindhya Building Materials,FY27Q1,standalone,capacity_utilisation,82,%,vindhya_building_materials_factpack.xlsx,Segments,10
+Vindhya Building Materials,FY27Q2,standalone,capacity_utilisation,84,%,vindhya_building_materials_factpack.xlsx,Segments,10

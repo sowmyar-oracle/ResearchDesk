@@ -1,0 +1,353 @@
+"""Plan a research question before document or financial retrieval."""
+
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass
+from functools import lru_cache
+import json
+from pathlib import Path
+import re
+
+
+FISCAL_PERIOD = re.compile(
+    r"\bfy\s*(\d{2}|\d{4})\s*[- /]*q\s*([1-4])\b"
+    r"|\bq\s*([1-4])\s*(?:of\s+)?fy\s*(\d{2}|\d{4})\b",
+    re.I,
+)
+BARE_QUARTER = re.compile(r"\bq\s*([1-4])\b|\b(first|second|third|fourth)\s+quarter\b", re.I)
+FISCAL_YEAR = re.compile(r"\bfy\s*(\d{4}|\d{2})\b", re.I)
+ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4}
+QUARTER_END = re.compile(r"\b(march|june|september|december)\s+quarter\b", re.I)
+END_MONTHS = {"june": 1, "september": 2, "december": 3, "march": 4}
+LATEST = re.compile(r"\b(?:latest|most recent)\s+(?:fiscal\s+)?(?:quarter|results|reports?)\b", re.I)
+PREVIOUS = re.compile(r"\b(?:last|prior|previous)\s+quarter\b", re.I)
+COMPARISON = re.compile(r"\b(?:compar\w*|versus|vs|change\w*|growth|difference)\b", re.I)
+PEER_COMPARISON = re.compile(r"\b(?:compar\w*|peers?|versus|vs)\b", re.I)
+GROUP = re.compile(r"\b(?:consolidated|group[ -](?:level|basis))\b", re.I)
+STANDALONE = re.compile(r"\b(?:stand[ -]?alone|parent(?: company)? only)\b", re.I)
+QUESTION_START = re.compile(
+    r"^\s*(?:what|why|how|which|show|tell|compare|describe|explain|summari[sz]e)\b",
+    re.I,
+)
+ADVICE = re.compile(
+    r"\b(?:should (?:i|we|you) (?:buy|sell|hold)|"
+    r"(?:is|are) [^?]+ a (?:good )?(?:buy|sell|hold)|"
+    r"(?:buy|sell|hold) recommendation|(?:recommend|suggest) (?:buying|selling|holding)|"
+    r"(?:price target|target price))\b", re.I,
+)
+STANDALONE_ARITHMETIC = re.compile(
+    r"(?:(?:what (?:is|does)|what['’]s|how much is|calculate|compute|solve|evaluate)\s+)?"
+    r"[-−+(\s]*\d+(?:[.,]\d+)?[)\s]*"
+    r"(?:(?:[+\-−*/×÷^%]|plus|minus|times|divided\s+by)[-−+(\s]*\d+(?:[.,]\d+)?[)\s]*)+"
+    r"(?:equals?\s*)?[?=.!]?",
+    re.I,
+)
+METRICS = {
+    "ebitda_margin": r"\b(?:ebitda|operating) margins?\b",
+    "ebitda": r"\bebitda\b(?![ -]+margins?\b)",
+    "revenue": r"\b(?:revenues?|sales(?!\s+volumes?\b)|top[- ]line)\b",
+    "pat": r"\b(?:pat|profit after tax|net profit)\b",
+    "fuel_cost_per_tonne": r"\bfuel costs? per (?:tonne|ton)\b",
+    "realisation_per_tonne": r"\breali[sz]ation per (?:tonne|ton)\b",
+    "cement_volume": r"\b(?:cement |sales |dispatch )?volumes?\b",
+    "capacity_utilisation": r"\bcapacity utili[sz]ation\b",
+    "utilisation": r"(?<!capacity )\butili[sz]ation\b",
+    "deal_wins": r"\bdeal wins?\b",
+    "attrition": r"\battrition\b",
+    "headcount": r"\b(?:headcount|employee count)\b",
+}
+ALL_METRICS = re.compile(
+    r"\b(?:all|every)(?:[\s-]+(?:\d+|available|reported|financial|operating|comparison|consolidated|standalone))*[\s-]+metrics?\b", re.I,
+)
+NARRATIVE = re.compile(
+    r"\b(?:why|drivers?|drove|drives?|reasons?|contributed|attributed|outlook|expects?|commentary|fuel costs?(?!\s+per\b)|petcoke|"
+    r"(?:management|cfo|ceo) (?:say|said|discuss|discussed))\b", re.I,
+)
+REPORT_TYPES = {
+    "presentation": r"\b(?:presentations?|(?:investor|earnings|results) (?:deck|slides))\b",
+    "transcript": r"\btranscripts?\b",
+    "press_release": r"\bpress releases?\b",
+}
+OTHER_COMPANY_NAME = re.compile(
+    r"\b([A-Z][\w.&-]*(?:\s+[A-Z][\w.&-]*){0,2})['’]s\b"
+    r"|\b(?i:for|at|about|with|how did|what did)\s+([A-Z][\w.&-]*(?:\s+[A-Z][\w.&-]*){0,2})\b"
+)
+
+
+@dataclass(frozen=True)
+class Scope:
+    company: str | None = None
+    period: str | None = None
+    basis: str | None = None
+    period_options: tuple[str, ...] = ()
+    companies: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Resolution:
+    scope: Scope
+    clarification: str | None = None
+
+
+@dataclass(frozen=True)
+class ResearchPlan:
+    task: str
+    companies: tuple[str, ...]
+    period: str
+    basis: str
+    metrics: tuple[str, ...]
+    topics: tuple[str, ...]
+    all_metrics: bool = False
+    report_type: str | None = None
+
+
+@dataclass(frozen=True)
+class LeadDecision:
+    scope: Scope
+    plan: ResearchPlan | None = None
+    message: str = ""
+    clarify: bool = False
+
+
+def matching_metrics(text: str, metrics: Iterable[str] = METRICS) -> tuple[str, ...]:
+    """Match metric codes and their common names."""
+    matches = []
+    for metric in metrics:
+        readable = r"[ _-]+".join(re.escape(word) for word in metric.split("_"))
+        pattern = METRICS.get(metric, rf"\b{readable}\b")
+        if re.search(pattern, text, re.I) or ("_" in metric and re.search(rf"\b{readable}\b", text, re.I)):
+            matches.append(metric)
+    return tuple(matches)
+
+
+@lru_cache(maxsize=1)
+def _company_sectors() -> dict[str, str]:
+    path = Path(__file__).resolve().parents[1] / "research_desk_synthetic_data" / "catalog.json"
+    try:
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    return {row["name"]: row["sector"] for row in catalog["companies"]}
+
+
+def research_lead(
+    message: str,
+    question: str,
+    coverage: Iterable[tuple[str, str]],
+    context: Scope = Scope(),
+    *,
+    clarifying: bool = False,
+) -> LeadDecision:
+    """Resolve the chat scope and plan the evidence the original question needs."""
+    if STANDALONE_ARITHMETIC.fullmatch(message.strip()):
+        return LeadDecision(Scope(), message=(
+            "Research Desk answers questions about company reports and financial metrics. "
+            "Ask me about a company’s results or management commentary."
+        ))
+    if ADVICE.search(message) or ADVICE.search(question):
+        return LeadDecision(context, message=(
+            "Investment recommendations are outside the Research Desk’s scope. "
+            "I can summarize published results and management commentary."
+        ))
+
+    coverage = tuple(coverage)
+    covered = {company for company, _ in coverage}
+    peers = ()
+    if PEER_COMPARISON.search(question):
+        mentioned = _company_mentions(message, covered)
+        if clarifying and not mentioned:
+            mentioned = _company_mentions(question, covered) or set(context.companies)
+        if len(mentioned) >= 2:
+            peers = tuple(sorted(mentioned))
+        elif not mentioned:
+            sectors = _company_sectors()
+            peers = tuple(sorted(company for company in covered
+                                 if (sector := sectors.get(company))
+                                 and re.search(rf"\b{re.escape(sector)}\s+(?:companies|peers|sector)\b", question, re.I)))
+            peers = peers or context.companies
+    resolution = resolve_scope(message, coverage, context, clarifying=clarifying, peer_companies=peers)
+    scope = resolution.scope
+    if resolution.clarification:
+        return LeadDecision(scope, message=resolution.clarification, clarify=True)
+    assert (scope.company or scope.companies) and scope.period and scope.basis
+
+    if scope.companies:
+        task = "peers"
+    elif re.search(r"\b(?:results brief|brief draft|one[- ]page brief)\b", question, re.I):
+        task = "brief"
+    elif re.search(r"\b(?:peers?|sector comparison)\b", question, re.I):
+        task = "peers"
+    else:
+        task = "qa"
+    metrics = matching_metrics(question)
+    overview = not metrics and re.search(r"\b(?:results|performance|how did .+ do)\b", question, re.I)
+    all_metrics = bool(ALL_METRICS.search(question) or overview or (task == "brief" and not metrics))
+
+    report_types = [kind for kind, pattern in REPORT_TYPES.items() if re.search(pattern, question, re.I)]
+    report_type = report_types[0] if len(report_types) == 1 else None
+    if report_type or task == "brief" or overview or not (metrics or all_metrics):
+        topics = (question,)
+    else:
+        clauses = re.split(r"\s+(?:and|also)\s+|;", question, flags=re.I)
+        topics = tuple(clause.strip(" ,?") for clause in clauses if NARRATIVE.search(clause))
+    plan = ResearchPlan(task, scope.companies or (scope.company,), scope.period, scope.basis,
+                        () if all_metrics else metrics, topics, all_metrics, report_type)
+    return LeadDecision(scope, plan=plan)
+
+
+def is_new_question(message: str) -> bool:
+    return QUESTION_START.search(message) is not None
+
+
+def is_scope_reply(message: str, companies: Iterable[str]) -> bool:
+    """Identify replies like 'FY27Q2', 'Arcadia', or 'what about standalone?'."""
+    remaining = message
+    for company in sorted(_company_mentions(message, companies), key=len, reverse=True):
+        full = r"\s+".join(re.escape(word) for word in company.split())
+        alias = re.escape(company.split()[0])
+        remaining = re.sub(rf"(?<!\w)(?:{full}|{alias})(?!\w)", " ", remaining, flags=re.I)
+    for pattern in (FISCAL_PERIOD, FISCAL_YEAR, BARE_QUARTER, QUARTER_END, LATEST, PREVIOUS, GROUP, STANDALONE):
+        remaining = pattern.sub(" ", remaining)
+    remaining = re.sub(r"\b(?:what about|how about|use|for|in|please|the|same|basis|and|yes)\b",
+                       "", remaining, flags=re.I)
+    return bool(re.sub(r"[^\w]", "", message)) and not re.search(r"\w", remaining)
+
+
+def _company_mentions(text: str, companies: Iterable[str]) -> set[str]:
+    aliases: defaultdict[str, set[str]] = defaultdict(set)
+    found = set()
+    remainder = text
+    for company in sorted(companies, key=len, reverse=True):
+        patterns = [re.escape(part) for part in company.split()]
+        full_name = r"(?<!\w)" + r"\s+".join(patterns) + r"(?!\w)"
+        if re.search(full_name, remainder, re.I):
+            found.add(company)
+            remainder = re.sub(full_name, " ", remainder, flags=re.I)
+        first_word = company.split()[0]
+        if len(first_word) >= 3:
+            aliases[first_word.casefold()].add(company)
+    for alias, matches in aliases.items():
+        for match in re.finditer(rf"(?<!\w){re.escape(alias)}(?!\w)", remainder, re.I):
+            tail = remainder[match.end():]
+            # A bare alias should not match the start of a different proper name.
+            next_word = re.match(r"\s+([A-Z][a-z]+)\b", tail)
+            if next_word is None or next_word[1].lower() in {"q", "fy", "revenue", "margin", "margins", "results"}:
+                found.update(matches)
+    return found
+
+
+def _has_other_company(text: str) -> bool:
+    if re.search(r"\b[\w-]+\s+(?:logistics|industries|holdings|corporation)\b", text, re.I):
+        return True
+    for match in OTHER_COMPANY_NAME.finditer(text):
+        name = (match[1] or match[2]).upper()
+        if not re.match(r"^(?:FY\s*\d|Q[1-4]\b|EBITDA\b|PAT\b|QOQ\b|YOY\b|MARCH\b|JUNE\b|SEPTEMBER\b|DECEMBER\b|STANDALONE\b|CONSOLIDATED\b)", name):
+            return True
+    return False
+
+
+def _period_key(period: str) -> tuple[int, int] | None:
+    match = FISCAL_PERIOD.fullmatch(period)
+    if match is None:
+        return None
+    year = int(match[1] or match[4])
+    return (year if year >= 100 else year + 2000), int(match[2] or match[3])
+
+
+def _period_choices(text: str, available: set[str], context: Scope) -> tuple[set[str], bool]:
+    keys = {period: _period_key(period) for period in available}
+    explicit = {_period_key(match[0]) for match in FISCAL_PERIOD.finditer(text)}
+    if explicit:
+        return {period for period, key in keys.items() if key in explicit}, len(explicit) > 1
+
+    years = {int(match[1]) % 100 for match in FISCAL_YEAR.finditer(text)}
+    known_quarters = {int(item[1]) if item[1] else ORDINALS[item[2].lower()]
+                      for item in BARE_QUARTER.finditer(text)}
+    known_quarters.update(END_MONTHS[item[1].lower()] for item in QUARTER_END.finditer(text))
+    if known_quarters:
+        matches = {period for period, key in keys.items()
+                   if key and key[1] in known_quarters and (not years or key[0] % 100 in years)}
+        if len(matches) > 1 and len(known_quarters) == 1 and (prior := _period_key(context.period or "")):
+            same_year = {period for period in matches if (key := keys[period]) and key[0] == prior[0]}
+            return same_year or matches, False
+        return matches, len(known_quarters) > 1
+    if years:
+        matches = {period for period, key in keys.items() if key and key[0] % 100 in years}
+        return matches, len(years) > 1 or not context.period_options
+
+    if LATEST.search(text):
+        dated = [(key, period) for period, key in keys.items() if key]
+        return {max(dated)[1]} if dated else set(), False
+    if PREVIOUS.search(text) and not COMPARISON.search(text):
+        prior = _period_key(context.period or "")
+        if prior is None:
+            return set(), False
+        year, quarter = prior
+        previous = (year - 1, 4) if quarter == 1 else (year, quarter - 1)
+        return {period for period, key in keys.items() if key == previous}, False
+    if context.period is not None:
+        return available & {context.period}, False
+    return available, False
+
+
+def _options(values: Iterable[str]) -> str:
+    return ", ".join(sorted(values)[:8])
+
+
+def resolve_scope(
+    message: str,
+    coverage: Iterable[tuple[str, str]],
+    context: Scope = Scope(),
+    *,
+    clarifying: bool = False,
+    peer_companies: tuple[str, ...] = (),
+) -> Resolution:
+    """Resolve shared coverage and request missing scope in chat."""
+    catalog: defaultdict[str, set[str]] = defaultdict(set)
+    for company, period in coverage:
+        catalog[company].add(period)
+    if not catalog:
+        return Resolution(Scope(), "There are no companies or fiscal quarters in the research library yet.")
+    mentioned = _company_mentions(message, catalog)
+    if peer_companies:
+        companies = set(peer_companies)
+    elif mentioned:
+        companies = mentioned
+    elif _has_other_company(message):
+        companies = set()
+    elif context.company in catalog:
+        companies = {context.company}
+    else:
+        companies = set(catalog)
+    company = next(iter(companies)) if len(companies) == 1 else None
+    if peer_companies:
+        available = set.intersection(*(catalog[name] for name in peer_companies))
+    else:
+        available = catalog[company] if company else set().union(*catalog.values())
+    if clarifying and context.period_options and not FISCAL_PERIOD.search(message):
+        available = available.intersection(context.period_options) or available
+    periods, multiple_periods = _period_choices(message, available, context)
+    period = next(iter(periods)) if len(periods) == 1 and not multiple_periods else None
+
+    bases = [basis for pattern, basis in ((GROUP, "consolidated"), (STANDALONE, "standalone"))
+             if pattern.search(message)]
+    if len(bases) > 1 or (not bases and clarifying and context.basis is None):
+        basis = None
+    else:
+        basis = bases[0] if bases else context.basis or "consolidated"
+    scope = Scope(company, period, basis, tuple(sorted(periods)) if period is None else (), peer_companies)
+
+    if company is None and not peer_companies:
+        choices = _options(companies or catalog)
+        suffix = " Include the fiscal quarter too, such as FY27Q2." if period is None else ""
+        return Resolution(scope, f"Which company should I use? Available choices: {choices}.{suffix}")
+    if period is None:
+        choices = _options(periods or available)
+        if peer_companies:
+            message = (f"Which fiscal quarter should I use for the comparison? Available choices: {choices}."
+                       if choices else "These companies have no fiscal quarter in common in the research library.")
+            return Resolution(scope, message)
+        return Resolution(scope, f"Which fiscal quarter should I use for {company}? Available choices: {choices}.")
+    if basis is None:
+        return Resolution(scope, "Which reporting basis should I use for this answer, consolidated or standalone?")
+    return Resolution(scope)
