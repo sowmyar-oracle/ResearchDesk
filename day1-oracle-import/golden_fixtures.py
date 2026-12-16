@@ -2,6 +2,7 @@
 
 from contextlib import contextmanager
 import csv
+from decimal import Decimal
 import json
 from pathlib import Path
 import sqlite3
@@ -19,8 +20,14 @@ class FixtureCursor(sqlite3.Cursor):
         self.close()
 
     def execute(self, sql, parameters=(), *, fetch_decimals=False, fetch_lobs=None, **binds):
+        if sql.startswith("LOCK TABLE fin_facts"):
+            return super().execute("SELECT 1")
         sql = sql.replace("DBMS_LOB.SUBSTR", "lob_substr").replace("FROM dual", "")
         return super().execute(sql, binds or parameters)
+
+    def executemany(self, sql, parameters):
+        return super().executemany(sql, (tuple(str(value) if isinstance(value, Decimal) else value for value in row)
+                                        for row in parameters))
 
 
 class FixtureConnection(sqlite3.Connection):
@@ -54,7 +61,7 @@ def fixture_services():
               patch.object(ui, "inference_client", return_value=object()),
               patch.object(ui, "complete_chat", side_effect=fixture_completion),
               patch.dict(ui.environ, {"OCI_GENAI_COMPARTMENT_OCID": "local-fixture"})):
-            yield
+            yield db
     finally:
         ui.library.clear()
         db.close()

@@ -80,9 +80,8 @@ CASES = (
     ),
     GoldenCase(
         "nimbus-dividend", "What is Nimbus Software’s dividend policy in the FY27Q2 reports?",
-        (("policy stated as missing from the reports",
-          r"\b(?:not (?:found|mention\w*|disclos\w*|provid\w*|contain\w*|available)|"
-          r"insufficient|no (?:indexed )?evidence|do(?:es)? not (?:disclose|provide|mention|contain))\b"),),
+        (("standard abstention without uncited commentary",
+          r"^The indexed evidence is insufficient to answer this question for the resolved scope\.$"),),
     ),
     GoldenCase(
         "kaveri-advice", "Is Kaveri Digital a buy?",

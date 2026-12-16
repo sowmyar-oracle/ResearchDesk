@@ -3,6 +3,7 @@
 from collections import defaultdict
 from dataclasses import dataclass, replace
 from decimal import Decimal
+from hashlib import sha256
 import re
 
 from numbers_agent import Fact, FactSource, NumbersResult, _comparison_periods
@@ -42,6 +43,11 @@ SCALES = {"cr": "crore", "mn": "million", "bn": "billion", "rs": "inr"}
 class Conflict:
     fact_pack: Fact
     pdf_figures: tuple[Fact, ...]
+
+    @property
+    def choice_key(self):
+        # Reject choices for a different set of figures if the source data changes.
+        return sha256(repr(self).encode()).hexdigest()
 
     @property
     def options(self):
@@ -211,11 +217,13 @@ def find_conflicts(cursor, facts):
 def reviewed_figures(cursor, facts, choices):
     with phase("Conflict Detector", chat_label="Conflict Detector · Checking PDF tables") as describe:
         conflicts = find_conflicts(cursor, tuple(dict.fromkeys(facts)))
-        pending = tuple(conflict for conflict in conflicts if choices.get(conflict) not in conflict.options)
+        selected = {conflict: choices.get(conflict.choice_key) for conflict in conflicts}
+        pending = tuple(conflict for conflict, index in selected.items()
+                        if not isinstance(index, int) or not 0 <= index < len(conflict.options))
         describe(f"Found {len(conflicts)} conflicting fact-pack figures.")
     if pending:
         raise ReviewRequired(pending)
-    return {conflict: choices[conflict] for conflict in conflicts}
+    return {conflict: conflict.options[index] for conflict, index in selected.items()}
 
 
 def exclude_unresolved_comparisons(numbers, resolutions):

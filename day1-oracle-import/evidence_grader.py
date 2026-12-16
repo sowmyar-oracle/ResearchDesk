@@ -167,24 +167,9 @@ def grade_summary(grade):
     return "Some evidence is missing."
 
 
-def find_answer_evidence(
-    question, scope, retrieve_initial, complete, *,
-    retry_search, expand_retry, initial_queries=(), on_grade=None,
-):
-    """Grade initial results and run at most one batch of targeted follow-up searches."""
-    sources = retrieve_initial()
-    grade = assess_evidence(question, scope, sources, complete) if sources else {
-        "sufficient": False, "source_grades": {},
-        "missing_evidence": "No indexed evidence was retrieved.", "search_query": "",
-    }
-    if on_grade is not None:
-        on_grade("Initial search", grade)
-    sufficient = grade["sufficient"] if grade is not None else None
-    search_query = grade["search_query"] if grade is not None else ""
-    logger.info("Initial evidence check: sufficient=%s, sources=%d", sufficient, len(sources))
-    if sufficient is not False or not search_query:
-        return sources, sufficient
-
+def retry_search_queries(question, initial_queries, grade, expand_retry):
+    """Build up to three new queries for one targeted search round."""
+    search_query = grade["search_query"]
     searched = {query_key(query) for query in (question, *initial_queries)}
     candidates = [search_query]
     if grade["missing_evidence"]:
@@ -197,29 +182,4 @@ def find_answer_evidence(
             searched.add(key)
         if len(retry_queries) == 3:
             break
-    if not retry_queries:
-        logger.info("Evidence search retry skipped because no new queries are available")
-        return sources, False
-
-    logger.info("Searching once more for missing evidence with %d queries", len(retry_queries))
-    initial_count = len(sources)
-    seen = {(row["label"], row["excerpt"]) for row in sources}
-    with phase("Evidence search retry", chat_label="Evidence Grader · Searching for missing evidence") as describe:
-        for row in retry_search(retry_queries):
-            key = row["label"], row["excerpt"]
-            if key not in seen:
-                sources.append(row)
-                seen.add(key)
-        added_count = len(sources) - initial_count
-        describe(f"Found {added_count} additional sources." if added_count else "Found no additional sources.")
-    logger.info("Retry added %d new evidence sources", added_count)
-    if not added_count:
-        logger.info("Skipping the second evidence check because the evidence is unchanged")
-        return sources, False
-
-    grade = assess_evidence(question, scope, sources, complete)
-    if on_grade is not None:
-        on_grade("Search retry", grade)
-    sufficient = grade["sufficient"] if grade is not None else None
-    logger.info("Evidence check after retry: sufficient=%s, sources=%d", sufficient, len(sources))
-    return sources, sufficient
+    return retry_queries

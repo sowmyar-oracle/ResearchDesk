@@ -48,6 +48,18 @@ METRICS = {
     "attrition": r"\battrition\b",
     "headcount": r"\b(?:headcount|employee count)\b",
 }
+METRIC_OF = re.compile(rf"(?:{'|'.join(METRICS.values())})\s+of\s+(?P<target>[^?;,!\n]+)", re.I)
+METRIC_TARGET_END = re.compile(
+    r"\s+(?=(?:in|for|during|over|compared|versus|vs|FY\s*\d{2,4}(?:\s*Q[1-4])?|Q[1-4]|"
+    r"(?:and|with)\s+(?:its|their|the|YoY|QoQ|show|state|include|provide|explain|what|how))\b)|[’']s\b",
+    re.I,
+)
+NON_COMPANY_TARGET = re.compile(
+    r"^(?:(?:the |a |an )?(?:same|company|firm|group|quarter|year|current|last|prior|previous|latest|"
+    r"next|first|second|third|fourth|this|that|these|those|both|it|them|its|their|our|all|FY\s*\d|Q[1-4]|"
+    r"INR|USD|Rs)\b)|\b(?:business|division|segment|quarter|year)s?$",
+    re.I,
+)
 ALL_METRICS = re.compile(
     r"\b(?:all|every)(?:[\s-]+(?:\d+|available|reported|financial|operating|comparison|consolidated|standalone))*[\s-]+metrics?\b", re.I,
 )
@@ -223,7 +235,8 @@ def research_lead(
     coverage = tuple(coverage)
     covered = {company for company, _ in coverage}
     mentioned = _company_mentions(message, covered)
-    if covered and not mentioned and _has_other_company(message):
+    if covered and (_has_uncovered_metric_target(message, covered)
+                    or (not mentioned and _has_other_company(message))):
         return LeadDecision(Scope(), message=(
             "That company isn’t covered by the research library. Ask about a company with indexed reports."
         ))
@@ -330,6 +343,27 @@ def _has_other_company(text: str) -> bool:
             name,
         ):
             return True
+    return False
+
+
+def _has_uncovered_metric_target(text: str, companies: set[str]) -> bool:
+    """Recognize explicit metric targets before falling back to the previous company."""
+    covered = {" ".join(company.casefold().split()) for company in companies}
+    for match in METRIC_OF.finditer(text):
+        candidate = METRIC_TARGET_END.split(match["target"], maxsplit=1)[0].strip(" .\"'“”‘’")
+        words = candidate.split()
+        if not words or not words[0][0].isalpha():
+            continue
+        name = " ".join(words).casefold()
+        if name in covered or name.removeprefix("the ") in covered:
+            continue
+        if len(words) == 1 and _company_mentions(candidate, companies):
+            continue
+        if " and " in name and all(part in covered for part in name.split(" and ")):
+            continue
+        if NON_COMPANY_TARGET.search(name) or (len(words) == 1 and candidate.islower()):
+            continue
+        return True
     return False
 
 
