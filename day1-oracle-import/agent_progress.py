@@ -49,13 +49,17 @@ class WorkflowProgress:
     waiting_for: str = ""
     thread_id: str = ""
 
-    def record_task(self, task):
+    def record_task(self, task, *, resuming=False):
         task_id = task["id"]
         if "triggers" in task:
             step = next((node for node in reversed(self.nodes)
                          if node.id == task_id and node.state == "waiting"), None)
             if step is None:
-                step = GraphStep(task_id, NODE_LABELS.get(task["name"], task["name"]))
+                name = task["name"]
+                label = NODE_LABELS.get(name, name)
+                if resuming and not self.nodes and name == "clarify":
+                    label = "Resuming clarification"
+                step = GraphStep(task_id, label)
                 self.nodes.append(step)
             else:
                 step.state = "running"

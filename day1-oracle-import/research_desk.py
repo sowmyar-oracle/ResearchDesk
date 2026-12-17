@@ -1059,7 +1059,7 @@ def run_graph(thread, details, progress=None, *, plan=None, question="", choices
     try:
         for event in graph.stream(invocation, config, context=run, stream_mode=["tasks", "custom"], version="v2"):
             if event["type"] == "tasks":
-                graph_step = workflow.record_task(event["data"])
+                graph_step = workflow.record_task(event["data"], resuming=response is not None)
                 if live_panel is not None and graph_step is not None:
                     live_panel.show_task(graph_step)
             else:
@@ -1284,8 +1284,7 @@ def show_chat_reply(scope, answer, sources, turn, details=None, *, replay_progre
 
 
 def welcome_chat(coverage):
-    with st.container(height=470, border=False, horizontal_alignment="center",
-                      vertical_alignment="center", gap="small"):
+    with st.container(key="research_welcome", border=False, horizontal_alignment="center", gap="small"):
         st.markdown("## What would you like to research?", anchors=False, text_alignment="center")
         if not coverage:
             st.markdown("Upload a company report in the Document library to start asking questions.",
@@ -1367,11 +1366,58 @@ def confirm_reset():
         st.rerun()
 
 
+CHAT_LAYOUT = """
+<style>
+[data-testid="stMainBlockContainer"]:has([role="tabpanel"]:not([inert]) .st-key-research_conversation) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+}
+
+[data-testid="stMainBlockContainer"]:has([role="tabpanel"]:not([inert]) .st-key-research_conversation)
+    :is([data-testid="stLayoutWrapper"], [data-testid="stVerticalBlock"], [data-testid="stTabs"],
+        [data-testid="stTabPanel"], .st-key-workspace_tab > div):has(.st-key-research_conversation) {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.st-key-workspace_tab [role="tablist"] {
+    flex-shrink: 0;
+}
+
+.st-key-research_conversation {
+    overscroll-behavior-y: contain;
+}
+
+.st-key-research_conversation:has(.st-key-research_welcome) {
+    justify-content: safe center;
+}
+
+/* Streamlit inserts a flexible spacer ahead of its bottom region. */
+[data-testid="stMainBlockContainer"]:has([role="tabpanel"]:not([inert]) .st-key-research_conversation)
+    + div:empty:has(+ [data-testid="stBottom"]) {
+    flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+    [data-testid="stMainBlockContainer"]:has([role="tabpanel"]:not([inert]) .st-key-research_conversation) {
+        padding-top: 4rem;
+        padding-bottom: 0.25rem;
+    }
+}
+</style>
+"""
+
+
 def main():
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s [%(threadName)s] %(name)s %(message)s",
     )
     st.set_page_config(page_title="Research Desk", page_icon=":material/query_stats:", layout="wide")
+    st.html(CHAT_LAYOUT)
     page = st.container(horizontal_alignment="center").container(width=1040)
     page.title("Research Desk", anchor=False, icon=":material/query_stats:")
     try:
@@ -1383,17 +1429,18 @@ def main():
     companies = sorted({company for company, _ in coverage})
     chat_tab, upload_tab = page.tabs(("Chat", "Document library"), key="workspace_tab", on_change="rerun")
     with chat_tab:
+        if companies and embedded < total:
+            st.caption(f"{total - embedded} chunks are awaiting embeddings. "
+                       "Questions use keyword search when the selected quarter has no vectors.")
+        conversation = st.container(key="research_conversation", height=470,
+                                    border=False, autoscroll=True)
         if not companies:
-            welcome_chat(coverage)
+            with conversation:
+                welcome_chat(coverage)
             if chat_tab.open:
                 chat_composer(False)
         else:
-            if embedded < total:
-                st.caption(f"{total - embedded} chunks are awaiting embeddings. "
-                           "Questions use keyword search when the selected quarter has no vectors.")
             history = st.session_state.setdefault("messages", [])
-            conversation = st.container(key="research_conversation", height=470,
-                                        border=False, autoscroll=True)
             welcome = conversation.empty()
             example = None
             if not history and chat_tab.open:

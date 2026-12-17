@@ -31,12 +31,46 @@ class ResearchGraphTests(TestCase):
         thread = self.app.session_state["pending_research_thread"]
         graph = self.assert_waiting_for(thread, "clarification")
         self.assert_progress_paused("Waiting for clarification")
+        _, _, _, _, details = self.app.session_state["messages"][-1]
+        self.assertEqual([node.label for node in details.workflow.nodes], ["Research Lead", "Clarification"])
         self.app.chat_input[0].set_value("FY27Q2").run()
         self.assertFalse(self.app.error or self.app.exception)
         self.assertNotIn("pending_research_thread", self.app.session_state)
-        self.assertIn("₹2,184 crore", self.app.session_state["messages"][-1][2])
+        _, _, answer, _, details = self.app.session_state["messages"][-1]
+        self.assertIn("₹2,184 crore", answer)
+        self.assertEqual([node.label for node in details.workflow.nodes[:2]],
+                         ["Resuming clarification", "Research Lead"])
         self.assertFalse(any("Paused:" in panel.label for panel in self.app.expander))
         self.assertEqual(graph.get_state({"configurable": {"thread_id": thread}}).values, {})
+
+    def test_company_list_replaces_pending_clarification_and_returns_all_names(self):
+        companies = ["Deccan Cement", *(f"Example Company {i}" for i in range(1, 11))]
+        coverage = [(name, "FY27Q2") for name in reversed(companies)]
+        coverage.append(("Deccan Cement", "FY27Q1"))
+        with (patch.object(ui, "library", return_value=(coverage, (0, 0, 0))),
+              patch.object(ui, "classify_query") as classify,
+              patch.object(ui.ResearchRun, "prepare") as prepare):
+            self.app.chat_input[0].set_value("What was Deccan Cement's consolidated revenue?").run()
+            thread = self.app.session_state["pending_research_thread"]
+            graph = self.assert_waiting_for(thread, "clarification")
+
+            for prompt in (
+                "what are the list of companies in this application?",
+                "List down all company names",
+                "Which companies are available in this app?",
+            ):
+                with self.subTest(prompt=prompt):
+                    self.app.chat_input[0].set_value(prompt).run()
+                    self.assertFalse(self.app.error or self.app.exception)
+                    self.assertNotIn("pending_research_thread", self.app.session_state)
+                    _, _, answer, sources, details = self.app.session_state["messages"][-1]
+                    self.assertEqual(answer.splitlines(), [f"- {name}" for name in sorted(companies)])
+                    self.assertEqual(sources, [])
+                    self.assertEqual([node.label for node in details.workflow.nodes], ["Research Lead"])
+
+        self.assertEqual(graph.get_state({"configurable": {"thread_id": thread}}).values, {})
+        classify.assert_not_called()
+        prepare.assert_not_called()
 
     def test_conflict_can_be_cancelled_without_publishing_a_reply(self):
         self.app.chat_input[0].set_value("What was Deccan Cement's FY27Q1 consolidated revenue?").run()

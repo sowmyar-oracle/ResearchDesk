@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from guardrails import check_question
+from results_brief import plain_markdown
 
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,15 @@ GROUP = re.compile(r"\b(?:consolidated|group[ -](?:level|basis))\b", re.I)
 STANDALONE = re.compile(r"\b(?:stand[ -]?alone|parent(?: company)? only)\b", re.I)
 QUESTION_START = re.compile(
     r"^\s*(?:what|why|how|which|show|tell|compare|describe|explain|summari[sz]e)\b",
+    re.I,
+)
+COMPANY_LIST_REQUEST = re.compile(
+    r"(?:please\s+)?(?:"
+    r"(?:list(?:\s+down)?|show(?:\s+me)?|what\s+(?:is|are))\s+"
+    r"(?:(?:all|the|available|covered|indexed)\s+)*(?:list\s+of\s+)?(?:companies|company\s+names)"
+    r"|(?:what|which)\s+companies(?:\s+are)?"
+    r")(?:\s+(?:available|covered|indexed))?"
+    r"(?:\s+in\s+(?:(?:the|this)\s+)?(?:(?:research\s+|document\s+)?library|app(?:lication)?))?[?.!]?",
     re.I,
 )
 METRICS = {
@@ -227,13 +237,17 @@ def research_lead(
     if blocked:
         return LeadDecision(Scope(), message=blocked)
 
+    coverage = tuple(coverage)
+    covered = {company for company, _ in coverage}
+    if COMPANY_LIST_REQUEST.fullmatch(message.strip()):
+        companies = "\n".join(f"- {plain_markdown(company)}" for company in sorted(covered, key=str.casefold))
+        return LeadDecision(Scope(), message=companies or "There are no companies in the research library yet.")
+
     resolved_question = None
     if clarifying and context.awaiting_intent:
         question = f"{question}\nUser clarification: {message}"
         resolved_question = question
 
-    coverage = tuple(coverage)
-    covered = {company for company, _ in coverage}
     mentioned = _company_mentions(message, covered)
     if covered and (_has_uncovered_metric_target(message, covered)
                     or (not mentioned and _has_other_company(message))):
@@ -290,7 +304,7 @@ def research_lead(
 
 
 def is_new_question(message: str) -> bool:
-    return QUESTION_START.search(message) is not None
+    return QUESTION_START.search(message) is not None or COMPANY_LIST_REQUEST.fullmatch(message.strip()) is not None
 
 
 def is_scope_reply(message: str, companies: Iterable[str]) -> bool:
