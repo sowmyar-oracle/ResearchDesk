@@ -27,11 +27,14 @@ import oracledb
 import streamlit as st
 
 from agent_progress import AgentStep, LiveAgentProgress, WorkflowProgress, show_agent_progress
+from cache import QueryEmbeddingCache
 from conflict_detector import (
     TEXT_RESTATEMENT, cell_period, detected_unit,
     exclude_unresolved_comparisons, figure_value, reviewed_figures,
 )
-from embed_report_chunks import database_options, embed, embed_missing_chunks, inference_client
+from embed_report_chunks import (
+    EMBEDDING_DIMENSIONS, EMBEDDING_MODEL, database_options, embed, embed_missing_chunks, inference_client,
+)
 from evidence_grader import assess_evidence, extract_document_entries, ordered_source_ids, retry_search_queries
 from excel_fact_pack import UPLOAD_LIMIT_MB, insert_fact_pack, read_fact_pack
 from fact_checker import CITATION_GROUP, CheckReport, verify_draft
@@ -50,6 +53,7 @@ from results_brief import BriefDraft, KEY_METRICS, SECTIONS, build_brief, check_
 
 DOC_TYPES = {"Transcript": "transcript", "Presentation": "presentation", "Press release": "press_release"}
 CHAT_MODEL = "google.gemini-2.5-flash"
+LIBRARIAN_VECTOR_PHASE = "Document Librarian · Searching report embeddings"
 QUERY_STOP_WORDS = {"about", "and", "did", "does", "for", "from", "how", "say",
                     "that", "the", "their", "was", "were", "what", "with"}
 DOCUMENT_SEARCH_STOP_WORDS = {"are", "listed", "line", "item", "items", "investor", "presentation",
@@ -251,7 +255,7 @@ def load_report_excerpts(cursor, company, period, report_type):
 
 @phase("Report retrieval")
 def collect_report_candidates(cursor, company, period, queries, compartment, vector_client, *, rerank,
-                              report_type):
+                              report_type, query_embedding_cache=None):
     keywords = []
     if vector_client is None or report_type:
         with phase("Oracle keyword search", chat_label="Document Librarian · Searching by keyword") as describe:
@@ -265,9 +269,21 @@ def collect_report_candidates(cursor, company, period, queries, compartment, vec
 
     candidate_limit = RERANK_CANDIDATES if rerank else VECTOR_RESULTS
     result_lists = []
-    with phase("Oracle vector search", chat_label="Document Librarian · Searching report embeddings") as describe:
+    with phase("Oracle vector search", chat_label=LIBRARIAN_VECTOR_PHASE) as describe:
         with phase("Search query embeddings"):
-            vectors = embed(vector_client, compartment, queries, "SEARCH_QUERY")
+            embedding_queries = [redact_pii(query) for query in queries]
+            if query_embedding_cache is None:
+                vectors = embed(vector_client, compartment, embedding_queries, "SEARCH_QUERY")
+            else:
+                namespace = (
+                    EMBEDDING_MODEL, EMBEDDING_DIMENSIONS, "SEARCH_QUERY",
+                    vector_client.base_client.endpoint, compartment, environ.get("OCI_PROFILE", "DEFAULT"),
+                )
+                vectors, hits, misses = query_embedding_cache.get_or_embed(
+                    embedding_queries, lambda batch: embed(vector_client, compartment, batch, "SEARCH_QUERY"),
+                    namespace=namespace,
+                )
+                logger.info("Query embedding cache | hits=%d | misses=%d", hits, misses)
         for vector in vectors:
             cursor.execute("""
                 SELECT source_file, page_num, DBMS_LOB.SUBSTR(chunk_text, 3000, 1)
@@ -288,7 +304,10 @@ def collect_report_candidates(cursor, company, period, queries, compartment, vec
                     label = f"{filename}, page {page}"
                     candidates.setdefault((label, content), {"kind": "report", "label": label, "excerpt": content})
         passages = list(candidates.values())
-        describe(f"Found {len(passages)} candidate excerpts.")
+        summary = f"Found {len(passages)} candidate excerpts."
+        if query_embedding_cache is not None:
+            summary += f" Query embedding cache · Hits {hits} · Misses {misses}"
+        describe(summary)
     return passages, keywords
 
 
@@ -500,10 +519,11 @@ def compare_peers(plan, generate, conflict_choices, conflict_resolutions):
 class ResearchRun:
     """Run the existing agent services for one resolved question."""
 
-    def __init__(self, request, details, choices):
+    def __init__(self, request, details, choices, query_embedding_cache):
         self.request = request
         self.details = details
         self.choices = choices
+        self.query_embedding_cache = query_embedding_cache
         self.resolutions = {}
         self.client = None
         self.compartment = ""
@@ -760,7 +780,7 @@ class ResearchRun:
                         details.request_id, len(details.rerank_statuses) + 1, queries)
             self.report_candidates = collect_report_candidates(
                 cursor, company, period, queries, self.compartment, self.vector_client,
-                rerank=generate, report_type=report_type,
+                rerank=generate, report_type=report_type, query_embedding_cache=self.query_embedding_cache,
             )
         details.queries.extend(queries)
 
@@ -1040,12 +1060,16 @@ def discard_thread(thread):
 def run_graph(thread, details, progress=None, *, plan=None, question="", choices=None, response=None):
     graph = graph_for_session()
     config = {"configurable": {"thread_id": thread}}
+    # Capture session data before LangGraph invokes its nodes on worker threads.
+    if "query_embedding_cache" not in st.session_state:
+        st.session_state["query_embedding_cache"] = QueryEmbeddingCache()
+    query_embedding_cache = st.session_state["query_embedding_cache"]
 
     def open_research(request, choices):
         return ResearchRun({
             **request, "plan": ResearchPlan(**request["plan"]),
             "route": QueryRoute(**request["route"]) if request["route"] else None,
-        }, details, choices or {})
+        }, details, choices or {}, query_embedding_cache)
 
     run = DeskRun(plan, open_research, lambda result, resolutions: add_reviewed_figures(*result, resolutions))
     phase_steps = {}
@@ -1073,6 +1097,13 @@ def run_graph(thread, details, progress=None, *, plan=None, question="", choices
                 else:
                     step = phase_steps.pop(token)
                     step.state, step.detail = status, detail
+                    if label == LIBRARIAN_VECTOR_PHASE and status == "complete":
+                        librarian = next((node for node in reversed(workflow.nodes)
+                                          if node.label == "Document Librarian"), None)
+                        if librarian is not None:
+                            librarian.detail = detail
+                            if live_panel is not None:
+                                live_panel.show_task(librarian)
     except Exception:
         for step in (*workflow.nodes, *phase_steps.values()):
             if step.state == "running":
@@ -1360,6 +1391,7 @@ def confirm_reset():
         st.session_state.pop("pending_brief_review", None)
         st.session_state.pop("pending_research_thread", None)
         st.session_state.pop("research_graph", None)
+        st.session_state.pop("query_embedding_cache", None)
         st.session_state["library_message"] = (
             f"Deleted {facts:,} financial facts and {chunks:,} document chunks with their embeddings."
         )

@@ -41,6 +41,7 @@ class GraphStep:
     id: str
     label: str
     state: str = "running"
+    detail: str = ""
 
 
 @dataclass
@@ -89,6 +90,8 @@ def show_graph_step(panel, node):
     else:
         label = f"**Active · {node.label}**" if node.state == "running" else node.label
         panel.status(label, type="step", state=node.state)
+        if detail := getattr(node, "detail", ""):
+            panel.caption(detail)
 
 
 class LiveAgentProgress:

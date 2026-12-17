@@ -10,16 +10,20 @@ import oracledb
 from oci.generative_ai_inference.models import EmbedTextDetails, OnDemandServingMode
 
 
+EMBEDDING_MODEL = "cohere.embed-v4.0"
+EMBEDDING_DIMENSIONS = 1024
+
+
 def embed(client, compartment_id, texts, input_type):
     details = EmbedTextDetails(
         compartment_id=compartment_id,
-        serving_mode=OnDemandServingMode(model_id="cohere.embed-v4.0"),
+        serving_mode=OnDemandServingMode(model_id=EMBEDDING_MODEL),
         inputs=texts,
         input_type=input_type,
-        output_dimensions=1024,
+        output_dimensions=EMBEDDING_DIMENSIONS,
     )
     vectors = client.embed_text(details).data.embeddings
-    if len(vectors) != len(texts) or any(len(vector) != 1024 for vector in vectors):
+    if len(vectors) != len(texts) or any(len(vector) != EMBEDDING_DIMENSIONS for vector in vectors):
         raise RuntimeError("OCI returned an unexpected number or size of embeddings.")
     return [array("f", vector) for vector in vectors]
 
